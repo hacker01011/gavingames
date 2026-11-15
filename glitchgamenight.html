@@ -7,7 +7,7 @@
 :root{
   --bg:#eef2f5; --surface:#ffffff; --ink:#14212b; --muted:#566673; --line:#d2dce3;
   --accent:#ff7a1a; --accent-ink:#1a0d00;
-  --leaf:#2f8a3e; --leaf-ink:#ffffff; --sea:#0e7fa6; --sea-ink:#ffffff; --grape:#8e4ec6; --grape-ink:#ffffff;
+  --leaf:#2f8a3e; --leaf-ink:#ffffff; --sea:#0e7fa6; --sea-ink:#ffffff; --grape:#8e4ec6; --grape-ink:#ffffff; --spy:#c2255c; --spy-ink:#ffffff;
   --foam:#bfe9f5; --b4:#0b6e8f; --b3:#3aa5c7; --b2:#9ad6e8;
   --gold:#b7791f; --ok:#15803d; --bad:#c2410c; --rare-bg:#fff1e6;
   --display:"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
@@ -17,13 +17,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0b1218; --surface:#141f28; --ink:#e6eef3; --muted:#93a6b3; --line:#26343f;
   --accent:#ff9447; --accent-ink:#1a0d00;
-  --leaf:#5cc96b; --leaf-ink:#0b170c; --sea:#38b6dc; --sea-ink:#04131a; --grape:#c39af0; --grape-ink:#1b0b2c;
+  --leaf:#5cc96b; --leaf-ink:#0b170c; --sea:#38b6dc; --sea-ink:#04131a; --grape:#c39af0; --grape-ink:#1b0b2c; --spy:#ff8fb1; --spy-ink:#2b0613;
   --foam:#123a4a; --b4:#5fd0f0; --b3:#2f97b8; --b2:#1d5f75;
   --gold:#f6c453; --ok:#4ade80; --bad:#fdba74; --rare-bg:#2a1608; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1218; --surface:#141f28; --ink:#e6eef3; --muted:#93a6b3; --line:#26343f;
   --accent:#ff9447; --accent-ink:#1a0d00;
-  --leaf:#5cc96b; --leaf-ink:#0b170c; --sea:#38b6dc; --sea-ink:#04131a; --grape:#c39af0; --grape-ink:#1b0b2c;
+  --leaf:#5cc96b; --leaf-ink:#0b170c; --sea:#38b6dc; --sea-ink:#04131a; --grape:#c39af0; --grape-ink:#1b0b2c; --spy:#ff8fb1; --spy-ink:#2b0613;
   --foam:#123a4a; --b4:#5fd0f0; --b3:#2f97b8; --b2:#1d5f75;
   --gold:#f6c453; --ok:#4ade80; --bad:#fdba74; --rare-bg:#2a1608; color-scheme:dark}
 html,body{height:100%}
@@ -33,6 +33,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);
 .stage.lizard{--main:var(--leaf);--main-ink:var(--leaf-ink)}
 .stage.tsunami{--main:var(--sea);--main-ink:var(--sea-ink)}
 .stage.dash{--main:var(--grape);--main-ink:var(--grape-ink)}
+.stage.agents{--main:var(--spy);--main-ink:var(--spy-ink)}
 .stage{--main:var(--accent);--main-ink:var(--accent-ink)}
 h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
 h1{font-size:2.5rem}
@@ -67,6 +68,28 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .gc-liz{background:var(--leaf);color:var(--leaf-ink)}
 .gc-tsu{background:var(--sea);color:var(--sea-ink)}
 .gc-dash{background:var(--grape);color:var(--grape-ink)}
+.gc-agents{background:var(--spy);color:var(--spy-ink)}
+/* glitch agents */
+.agrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.agt{padding:12px 2px;min-height:58px;border-radius:10px;font:700 clamp(.55rem,2.45vw,.8rem) var(--body);text-transform:uppercase;letter-spacing:0;overflow-wrap:anywhere;line-height:1.15;
+  background:var(--surface);color:var(--ink);border:2px solid var(--line)}
+.agt:disabled{opacity:1;cursor:default}
+.agt.k-r,.agcount.k-r,.agturn.k-r{background:#e5484d;color:#fff;border-color:#e5484d}
+.agt.k-b,.agcount.k-b,.agturn.k-b{background:#0b72d9;color:#fff;border-color:#0b72d9}
+.agt.k-n{background:#eadfc8;color:#3b2f1e;border-color:#eadfc8}
+.agt.k-x{background:#1b1b1f;color:#fff;border-color:#8e4ec6}
+.agrid.spy .agt.rev{opacity:.3;text-decoration:line-through}
+.agrid:not(.spy) .agt:not(.rev){box-shadow:0 2px 0 var(--line)}
+.agt.ghost{outline:2px dashed #8e4ec6;outline-offset:-5px}
+.aghead{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.agcount{padding:6px 10px;border-radius:999px;font-size:.85rem}
+.agturn{padding:10px;border-radius:14px;text-align:center;font:400 1.4rem var(--display)}
+.agclue .word{font:400 2rem var(--display)}
+.aglog{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.agmodes,.agroles{display:flex;flex-direction:column;gap:8px}
+.agmode,.agrole{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px}
+.agmode[aria-pressed="false"],.agrole[aria-pressed="false"]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.agmode small,.agrole small{font-weight:400}
 /* doodle dash */
 .dcv{width:100%;aspect-ratio:4/3;height:auto;background:#fff;border:2px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair;display:block}
 .dcv.view{cursor:default}
@@ -628,7 +651,7 @@ let S = window.claude?.hot?.data?.S || {
   liz:null, tsu:null, toasts:[]
 };
 S.lobby.dash = S.lobby.dash || {players:[], cat:"Random", time:80, rounds:1};
-const GAME_TITLE = {lizard:"🦎 Lizard in the Room", tsunami:"🌊 Tsunami Meter", dash:"🎨 Doodle Dash"};
+const GAME_TITLE = {lizard:"🦎 Lizard in the Room", tsunami:"🌊 Tsunami Meter", dash:"🎨 Doodle Dash", agents:"🕵️ Glitch Agents"};
 const calmViews = ["home","leaderboard","profile","pickAccount","lobby","shop","online","pass"];
 function rerenderIfCalm(){ if (calmViews.includes(S.view)) render(); }
 
@@ -678,6 +701,8 @@ const ACHIEVEMENTS = [
   ["dashchamp","🎨","Doodle champion","Win a game of Doodle Dash", a => (a.wins.dash||0) >= 1, 50],
   ["artist","🖍️","Picasso","Get 10 of your drawings guessed", a => st(a,"drawn") >= 10, 75],
   ["quick","⚡","Quick draw","Guess a drawing first 5 times", a => st(a,"firsts") >= 5, 75],
+  ["agentwin","🕵️","Secret agent","Win a game of Glitch Agents", a => (a.wins.agents||0) >= 1, 50],
+  ["bigclue","🧠","Mastermind","As spymaster, get 3 words from one clue", a => st(a,"bigclue") >= 1, 75],
   ["prem","🎟️","Season ticket","Unlock a premium Battle Pass", a => !!(a.season && a.season.prem), 50],
   ["maxtier","🏆","Maxed out","Reach tier 30 on a Battle Pass", a => seasonTier(a) >= SEASON_TIERS, 150],
   ["lv5","⭐","Tier 5","Reach tier 5 on a Battle Pass", a => seasonTier(a) >= 5, 50],
@@ -713,7 +738,7 @@ function checkAchievements(a){
 function newAccount(name, face, bg, colors, pin){
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   return {id, name, colors, keyVersion:KEY_VERSION, pin:pin||null,avatar:{face, bg, hat:null, badge:null, outfit:null}, xp:0, level:1, gbucks:GB.start, items:[],
-    power:{hint:1, radio:1, scare:1}, packs:1, wins:{lizard:0, tsunami:0, dash:0}, created:today()};
+    power:{hint:1, radio:1, scare:1}, packs:1, wins:{lizard:0, tsunami:0, dash:0, agents:0}, created:today()};
 }
 const owns = (a, id) => ITEMS[id] && (ITEMS[id].free || a.items.includes(id));
 
@@ -727,11 +752,12 @@ function renderHome(app){
       <h1>Glitch Game Night</h1>
       ${announceHtml()}${curSale() ? `<div class="announce sale">🔥 Sale on now${gbuxBonus() ? ` · +${gbuxBonus()}% Gbux` : ""}${shopSaleOff() ? ` · ${shopSaleOff()}% off items` : ""}${powerSaleOff() ? ` · ${powerSaleOff()}% off power-ups` : ""}${saleEnds()}</div>` : ""}
       ${S.toasts && S.toasts.length ? `<div class="toast">${S.toasts.splice(0).map(esc).join("<br>")}</div>` : ""}
-      <p class="small-print">Three games, one set of accounts. Play to earn XP, level up for Gbucks and free outfits, then spend Gbucks in the Item Shop.</p>
+      <p class="small-print">Four games, one set of accounts. Play to earn XP, level up for Gbucks and free outfits, then spend Gbucks in the Item Shop.</p>
     </div>
     <button class="gamecard gc-liz" id="g-liz"><span class="ic">🦎</span><span><b>Lizard in the Room</b><span>3+ players. Everyone knows the word except the lizard.</span></span></button>
     <button class="gamecard gc-tsu" id="g-tsu"><span class="ic">🌊</span><span><b>Tsunami Meter</b><span>2+ players. Clue a secret spot between two opposites.</span></span></button>
     <button class="gamecard gc-dash" id="g-dash"><span class="ic">🎨</span><span><b>Doodle Dash</b><span>2+ players. One person draws, everyone races to guess.</span></span></button>
+    <button class="gamecard gc-agents" id="g-agents"><span class="ic">🕵️</span><span><b>Glitch Agents</b><span>2+ players. Spymasters clue words on their phones, guessers share this screen.</span></span></button>
     <button class="big" id="g-online">🌐 Play online <span style="font-weight:400">· everyone on their own device</span></button>
     <div class="card">
       <div class="spread"><h3>Accounts</h3><button class="small" id="new">+ New account</button></div>
@@ -753,6 +779,7 @@ function renderHome(app){
   $("#g-liz").onclick = () => go("lobby", {game:"lizard"});
   $("#g-tsu").onclick = () => go("lobby", {game:"tsunami"});
   $("#g-dash").onclick = () => go("lobby", {game:"dash"});
+  $("#g-agents").onclick = () => { const o = O(); o.wantHost = "agents"; if (o.code && ROOM) o.step = "room"; else o.step = (o.acct && DATA.accounts[o.acct]) || o.guest ? "menu" : "who"; go("online"); };
   $("#g-online").onclick = () => { const o = O(); if (o.code && ROOM) o.step = "room"; else o.step = (o.acct && DATA.accounts[o.acct]) || o.guest ? "menu" : "who"; go("online"); };
   $("#lb").onclick = () => go("leaderboard");
   $("#shop").onclick = () => go("shop", {shop:{id:null, sel:null}});
@@ -1038,7 +1065,7 @@ function renderProfile(app){
     <div class="spread"><button class="ghost small" id="back">← Hub</button><button class="ghost small" id="out">Log out</button></div>
     ${announceHtml()}${toast}
     <div class="card center">${avatarHtml(a.avatar,"lg")}<h2>${nameHtml(a)}</h2>
-      <div class="stats" style="width:100%"><div><b>${seasonTier(a)}</b>Tier</div><div><b class="gb">${a.gbucks}</b>Gbucks</div><div><b>${a.wins.lizard + a.wins.tsunami + (a.wins.dash||0)}</b>Wins</div></div>
+      <div class="stats" style="width:100%"><div><b>${seasonTier(a)}</b>Tier</div><div><b class="gb">${a.gbucks}</b>Gbucks</div><div><b>${a.wins.lizard + a.wins.tsunami + (a.wins.dash||0) + (a.wins.agents||0)}</b>Wins</div></div>
       <div style="width:100%"><div class="progress"><i style="width:${seasonTier(a)>=SEASON_TIERS?100:(((a.season.xp||0)%SEASON_XP_PER)/SEASON_XP_PER*100).toFixed(1)}%"></i></div>
       <p class="small-print">${seasonTier(a)>=SEASON_TIERS?`Max tier · ${esc(seasonMeta().name)}`:`${(a.season.xp||0)%SEASON_XP_PER} / ${SEASON_XP_PER} XP to tier ${seasonTier(a)+1} · ${esc(seasonMeta().name)}`}</p></div>
     </div>
@@ -1743,7 +1770,7 @@ function renderLobby(app){
     </div>
     <div class="card">${settings}</div>
     <button class="big" id="start" ${l.players.length < min ? "disabled" : ""}>${l.players.length < min ? `Need ${min - l.players.length} more player${min-l.players.length>1?"s":""}` : "Start"}</button>
-    <p class="small-print">${S.game === "dash" ? "Guess it 1st = 5 points, 2nd = 4, 3rd = 3, later = 2. The artist gets 2 for each person who guesses it (up to 6)." : liz ? "Points: lizard escapes +3 · caught lizard guesses the word +1 · team catches the lizard +1 each." : "Within 4 = 4 points, within 10 = 3, within 17 = 2. If everyone gets wiped out, the clue-giver loses 1."} Every round with an account earns XP, and scoring earns extra XP. Level up for Gbucks.</p>`;
+    <p class="small-print">${S.game === "dash" ? "Guess fast for more points: 10 if you get it right away, 1 point less for every 10% of the clock that passes (never below 1). The artist gets 2 for each person who guesses it (up to 6)." : liz ? "Points: lizard escapes +3 · caught lizard guesses the word +1 · team catches the lizard +1 each." : "Within 4 = 4 points, within 10 = 3, within 17 = 2. If everyone gets wiped out, the clue-giver loses 1."} Every round with an account earns XP, and scoring earns extra XP. Level up for Gbucks.</p>`;
   $("#back").onclick = () => go("home");
   $("#add").onclick = () => go("pickAccount");
   app.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { l.players.splice(+b.dataset.rm,1); render(); });
@@ -2248,8 +2275,8 @@ async function hostRoom(game){
   ref("rooms").orderByChild("created").endAt(Date.now() - 864e5).once("value", s => s.forEach(c => { c.ref.remove(); }));
   let code;
   for (let t = 0; t < 6; t++){ code = makeCode(); if (!(await ref("rooms/" + code).get()).exists()) break; }
-  const l = S.lobby[game];
-  const settings = game === "lizard" ? {cat:l.cat, lizards:l.lizards} : game === "dash" ? {cat:l.cat, time:l.time, rounds:l.rounds} : {packs:l.packs || Object.keys(TPACKS), rare:l.rare, scoring:l.scoring, win:l.win};
+  const l = S.lobby[game] || {};
+  const settings = game === "lizard" ? {cat:l.cat, lizards:l.lizards} : game === "agents" ? {mode:"coop"} : game === "dash" ? {cat:l.cat, time:l.time, rounds:l.rounds} : {packs:l.packs || Object.keys(TPACKS), rare:l.rare, scoring:l.scoring, win:l.win};
   await ref("rooms/" + code).set(clean({game, host:DEVICE, hostName:onlineMe().name, created:Date.now(), settings}));
   joinRoom(code);
 }
@@ -2318,6 +2345,7 @@ function applyOnlineRewards(){
     if (p) addDaily("dash", a.id, p);
     if (r.champ === DEVICE){ a.wins.dash = (a.wins.dash||0) + 1; o.notes.push(`Doodle Dash champion! +50 XP, +${GB.champ} Gbucks`, ...reward(a.id, {xp:50, gb:GB.champ})); }
   }
+  if (ROOM.game === "agents" && r.phase === "over" && r.roles){ agRewards(r, a, o); return; }
   if (ROOM.game === "tsunami" && r.gained){
     markRewarded(r.id);
     if (!a) return;
@@ -2408,7 +2436,7 @@ function renderOnline(app){
   if (o.step === "who") return renderOnlineWho(app);
   if (o.step !== "room" || !ROOM) return renderOnlineMenu(app);
   if (!ROOM.round) return renderRoomLobby(app);
-  return ROOM.game === "lizard" ? renderLizOnline(app) : ROOM.game === "dash" ? renderDashOnline(app) : renderTsuOnline(app);
+  return ROOM.game === "lizard" ? renderLizOnline(app) : ROOM.game === "dash" ? renderDashOnline(app) : ROOM.game === "agents" ? renderAgentsOnline(app) : renderTsuOnline(app);
 }
 function renderOnlineWho(app){
   const accts = Object.values(DATA.accounts);
@@ -2464,6 +2492,7 @@ function renderOnlineMenu(app){
       <button class="gamecard gc-liz" id="h-liz"><span class="ic">🦎</span><span><b>Lizard in the Room</b><span>3+ players</span></span></button>
       <button class="gamecard gc-tsu" id="h-tsu"><span class="ic">🌊</span><span><b>Tsunami Meter</b><span>2+ players</span></span></button>
       <button class="gamecard gc-dash" id="h-dash"><span class="ic">🎨</span><span><b>Doodle Dash</b><span>2+ players</span></span></button>
+      <button class="gamecard gc-agents" id="h-agents"><span class="ic">🕵️</span><span><b>Glitch Agents</b><span>2+ players · guessers share one screen, spymasters on phones</span></span></button>
       <p class="small-print">Your room shows up in Open rooms for everyone, so they can just tap Join.</p></div>
     <div class="card"><h3>Have a room code?</h3>
       <div class="row" style="flex-wrap:nowrap"><input type="text" id="code" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;font:400 1.4rem var(--display);letter-spacing:.2em"><button id="join">Join</button></div></div>`;
@@ -2474,6 +2503,8 @@ function renderOnlineMenu(app){
   $("#h-liz").onclick = () => hostRoom("lizard");
   $("#h-tsu").onclick = () => hostRoom("tsunami");
   $("#h-dash").onclick = () => hostRoom("dash");
+  $("#h-agents").onclick = () => hostRoom("agents");
+  if (o.wantHost === "agents"){ const hb = $("#h-agents"); hb.classList.add("pulse"); hb.scrollIntoView({block:"center"}); o.wantHost = null; }
   bindRoomList();
 }
 function roomScores(){
@@ -2485,6 +2516,7 @@ function roomScores(){
 const roomFoot = () => `<button class="ghost" id="leave">Leave room ${esc(O().code)}</button>`;
 function bindFoot(){ const l = $("#leave"); if (l) l.onclick = leaveRoom; }
 function renderRoomLobby(app){
+  if (ROOM.game === "agents") return renderAgentsLobby(app);
   const ps = rPlayers(), liz = ROOM.game === "lizard", min = liz ? 3 : 2, st = ROOM.settings || {}, host = isHost();
   let settings = "";
   if (host){
@@ -2713,7 +2745,10 @@ const DASH_COLORS = [["Black","#1b1b1f"],["Red","#e5484d"],["Orange","#f76b15"],
 const DASH_SIZES = [["S",5],["M",12],["L",28]];
 const DW = 800, DH = 600; // every drawing uses this size, then gets scaled to the screen
 const PEN = {color:"#1b1b1f", size:12, cur:null};
-const dashPts = rank => Math.max(2, 5 - rank);           // 1st 5, 2nd 4, 3rd 3, then 2
+// the faster you guess, the more you get: 10 right away, 1 point lost for every 10% of the clock used, never below 1
+const dashPts = left => Math.max(1, Math.min(10, Math.ceil(10 * (left == null ? .5 : left))));
+const dashLeftFrac = r => r.dur ? Math.max(0, Math.min(1, (r.deadline - Date.now()) / (r.dur * 1000))) : .5;
+const dashTook = (r, left) => r.dur && left != null ? Math.max(1, Math.round(r.dur * (1 - left))) + "s" : "";
 const dashArtist = n => Math.min(6, n*2);                 // artist gets 2 per correct guesser, up to 6
 const ordinal = i => ["1st","2nd","3rd"][i] || (i+1) + "th";
 const dashNorm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -2844,7 +2879,8 @@ function renderDash(app){
     pk.onpointerdown = show; pk.onpointerup = hide; pk.onpointerleave = hide; pk.onpointercancel = hide;
     pk.onkeydown = e => { if (e.key === " " || e.key === "Enter") show(e); }; pk.onkeyup = hide;
     app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const i = +b.dataset.g, k = r.got.indexOf(i);
-      if (k < 0) r.got.push(i); else if (k === r.got.length-1) r.got.pop(); render(); });
+      r.left = r.left || [];
+      if (k < 0){ r.got.push(i); r.left.push(dashLeftFrac(r)); } else if (k === r.got.length-1){ r.got.pop(); r.left.pop(); } render(); });
     $("#end").onclick = end;
     timer = setInterval(() => { const left = dashLeft(r); $("#dtime").textContent = left; $("#dmask").textContent = dashMask(r.word, dashFrac(r), r.seed);
       $("#dtime").classList.toggle("low", left <= 10); if (left <= 0) end(); }, 250);
@@ -2883,7 +2919,8 @@ function dashScoreLocal(){
   const l = S.lobby.dash, P = l.players, n = P.length, G = S.dash, r = G.r, d = G.drawer, nm = i => playerName(P[i]);
   const gained = {};
   r.lines = [];
-  r.got.forEach((i,k) => { const p = dashPts(k); gained[i] = p; r.lines.push([nm(i), `+${p} · got it ${ordinal(k)}`, "plus"]); });
+  r.got.forEach((i,k) => { const left = (r.left || [])[k], p = dashPts(left), t = dashTook(r, left);
+    gained[i] = p; r.lines.push([nm(i), `+${p} · got it ${ordinal(k)}${t ? " in " + t : ""}`, "plus"]); });
   [...Array(n).keys()].filter(i => i !== d && !r.got.includes(i)).forEach(i => r.lines.push([nm(i), "didn't get it"]));
   const ap = dashArtist(r.got.length);
   if (ap) gained[d] = ap;
@@ -2912,7 +2949,7 @@ function dashStartOnline(reset){
   const prev = !reset && ROOM.round ? ROOM.round : null;
   const drawer = prev ? ps[(ps.indexOf(prev.drawer) + 1) % ps.length] : ps[0];
   const upd = {round:{id:Date.now(), n:prev ? (prev.n||0) + 1 : 1, total:prev && prev.total ? prev.total : ps.length * (st.rounds || 1),
-    drawer, players:ps, phase:"pick", choices:dashChoices(st.cat), seed:rint(1, 999)}, strokes:null, live:null, correct:null, chat:null, scares:null};
+    drawer, players:ps, phase:"pick", choices:dashChoices(st.cat), seed:rint(1, 999)}, strokes:null, live:null, correct:null, speed:null, chat:null, scares:null};
   if (reset) upd.scores = null;
   roomRef().update(clean(upd));
 }
@@ -2927,7 +2964,9 @@ function dashScoreOnline(){
   const r = ROOM.round, sc = Object.assign({}, ROOM.scores || {}), cor = ROOM.correct || {};
   const order = Object.entries(cor).filter(([d]) => r.players.includes(d) && d !== r.drawer).sort((a,b) => a[1]-b[1]).map(x => x[0]);
   const gained = {_:0}, lines = [];
-  order.forEach((d,k) => { const p = dashPts(k); gained[d] = p; sc[d] = (sc[d]||0) + p; lines.push([rName(d), `+${p} · got it ${ordinal(k)}`, "plus"]); });
+  const spd = ROOM.speed || {};
+  order.forEach((d,k) => { const left = typeof spd[d] === "number" ? spd[d] : null, p = dashPts(left), t = dashTook(r, left);
+    gained[d] = p; sc[d] = (sc[d]||0) + p; lines.push([rName(d), `+${p} · got it ${ordinal(k)}${t ? " in " + t : ""}`, "plus"]); });
   r.players.filter(d => d !== r.drawer && !cor[d]).forEach(d => lines.push([rName(d), "didn't get it", "-"]));
   const ap = dashArtist(order.length);
   if (ap){ gained[r.drawer] = ap; sc[r.drawer] = (sc[r.drawer]||0) + ap; }
@@ -3009,7 +3048,7 @@ function renderDashOnline(app){
       const inp = $("#dguess");
       if (inp){
         const send = () => { const v = inp.value.trim(); if (!v) return; inp.value = ""; inp.focus();
-          if (dashMatch(v, r.word)){ roomRef("correct/" + me).set(firebase.database.ServerValue.TIMESTAMP); roomRef("chat").push({d:me, ok:true}); return; }
+          if (dashMatch(v, r.word)){ roomRef("speed/" + me).set(Math.round(dashLeftFrac(r) * 1000) / 1000); roomRef("correct/" + me).set(firebase.database.ServerValue.TIMESTAMP); roomRef("chat").push({d:me, ok:true}); return; }
           if (dashClose(v, r.word)){ $("#dnote").textContent = `"${v}" is so close! Check the spelling.`; return; }
           $("#dnote").textContent = "";
           roomRef("chat").push({d:me, t:v.slice(0, 40)}); };
@@ -3246,6 +3285,248 @@ function renderPass(app){
 window.claude?.hot?.snapshot?.(() => ({S}));
 const start = () => { render(); initStore(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
+
+/* ================= GLITCH AGENTS: team word clues. Guessers share one screen, spymasters use their phones ================= */
+const AGENT_WORDS = ["Apple","Anchor","Arrow","Astronaut","Backpack","Balloon","Banana","Bandage","Battery","Beach","Bear","Bell","Blanket","Bridge","Broom","Bubble","Bucket","Butter",
+  "Cactus","Cake","Camera","Candle","Cannon","Carpet","Castle","Cave","Chain","Cheese","Chicken","Circus","Cliff","Clock","Cloud","Coach","Comet","Cookie","Crab","Crown","Crystal",
+  "Diamond","Dinosaur","Doctor","Dragon","Drum","Duck","Eagle","Earth","Egg","Engine","Fan","Feather","Fence","Fire","Flag","Flute","Fog","Forest","Fork","Fountain","Frog",
+  "Ghost","Giant","Glass","Glove","Goal","Gold","Grape","Guitar","Hammer","Helmet","Honey","Hook","Horse","Hospital","Ice","Island","Jacket","Jam","Jelly","Jet","Jungle",
+  "Kangaroo","Key","King","Kite","Knife","Ladder","Lamp","Laser","Lemon","Library","Light","Lion","Lock","Magnet","Map","Mask","Match","Maze","Medal","Mirror","Monkey","Moon",
+  "Mountain","Mouse","Mud","Mushroom","Needle","Nest","Net","Night","Ninja","Ocean","Octopus","Orange","Owl","Paint","Palace","Pancake","Paper","Parade","Park","Party","Pearl",
+  "Pen","Penguin","Piano","Pickle","Pie","Pilot","Pirate","Pizza","Planet","Plate","Pool","Popcorn","Potato","Pumpkin","Puzzle","Queen","Rabbit","Racket","Radio","Rain",
+  "Rainbow","Ring","River","Robot","Rocket","Roof","Rope","Rose","Ruler","Sail","Salt","Sand","Saturn","School","Scissors","Shadow","Shark","Sheep","Shell","Ship","Shoe",
+  "Skate","Skull","Slide","Smoke","Snake","Snow","Soap","Sock","Spider","Spoon","Spring","Star","Statue","Storm","Sugar","Sun","Sword","Table","Tail","Taxi","Tea","Teacher",
+  "Tent","Thunder","Ticket","Tiger","Toast","Tooth","Tornado","Tower","Train","Treasure","Tree","Trophy","Truck","Trumpet","Tunnel","Turtle","Umbrella","Unicorn","Vampire",
+  "Violin","Volcano","Wall","Wand","Watch","Wave","Web","Whale","Wheel","Whistle","Wind","Window","Wing","Witch","Wizard","Wolf","Worm","Yo-yo","Zebra","Zombie","Glitch",
+  "Pixel","Controller","Server","Virus","Hacker","Battery","Meme","Emoji","Selfie","Podcast","Avatar","Level","Boss","Coin","Portal","Lag","Signal","Satellite"];
+const AG_TEAM = {r:{name:"Red", icon:"🔴"}, b:{name:"Blue", icon:"🔵"}};
+const AG_MODES = {
+  coop:{name:"Team vs the Glitch", icon:"👾", players:"2–3 players",
+    text:"One spymaster on their phone. Everyone else guesses together on this screen. After every turn the Glitch team grabs one of its own words, so find all of yours first.",
+    roles:["board","spy"]},
+  shared:{name:"Shared spymaster", icon:"⚖️", players:"3 players",
+    text:"One spymaster on their phone gives clues to both teams. Red has one guesser and Blue has one guesser, and they share this screen.",
+    roles:["board","spy"]},
+  teams:{name:"Two teams", icon:"⚔️", players:"4+ players",
+    text:"A Red spymaster and a Blue spymaster, each on their own phone. Everyone else splits into Red and Blue and guesses on this screen.",
+    roles:["board","spyR","spyB"]}
+};
+const AG_ROLE = {board:"📺 Guessing screen", spy:"🕵️ Spymaster", spyR:"🔴 Red spymaster", spyB:"🔵 Blue spymaster"};
+const AG_ROLE_TEXT = {board:"The device the guessers share. Put it where everyone can see it.", spy:"Sees the secret map on their own phone and gives the clues.",
+  spyR:"Gives clues for Red on their own phone.", spyB:"Gives clues for Blue on their own phone."};
+const agMode = () => ((ROOM && ROOM.settings) || {}).mode || "coop";
+const agOther = t => t === "r" ? "b" : "r";
+const agRevOf = r => r.rev || {};
+const agLeft = (r, team) => r.key.filter((k, i) => k === team && !agRevOf(r)["t" + i]).length;
+const agSpyRole = (r, team) => r.mode === "teams" ? (team === "r" ? "spyR" : "spyB") : "spy";
+const agTeamName = (r, t) => r.mode === "coop" ? (t === "r" ? "Your team" : "The Glitch") : AG_TEAM[t].icon + " " + AG_TEAM[t].name;
+function agRoleHolder(role){ const mode = agMode(); if (!AG_MODES[mode].roles.includes(role)) return null;
+  const p = rPlayers().find(x => x.role === role); return p ? p.dev : null; }
+const agMissing = () => AG_MODES[agMode()].roles.filter(role => !agRoleHolder(role));
+
+function agStart(){
+  const mode = agMode();
+  if (agMissing().length) return;
+  const first = mode === "coop" ? "r" : (Math.random() < .5 ? "r" : "b");
+  const key = shuffle([...Array(9).fill(first), ...Array(8).fill(agOther(first)), ...Array(7).fill("n"), "x"]);
+  const words = shuffle([...new Set(AGENT_WORDS)]).slice(0, 25);
+  const roles = {};
+  rPlayers().forEach(p => { if (p.role && AG_MODES[mode].roles.includes(p.role)) roles[p.dev] = p.role; });
+  roomRef().update(clean({round:{id:Date.now(), mode, words, key, first, turn:first, phase:"clue", turnNo:1, players:Object.keys(roles), roles,
+    log:[`${mode === "coop" ? "Your team" : AG_TEAM[first].icon + " " + AG_TEAM[first].name} goes first`]}, scares:null}));
+}
+// a clue can't be a word on the board, or part of one
+function agClueProblem(r, word){
+  const w = dashNorm(word);
+  if (!word.trim()) return "Type a clue first.";
+  if (/\s/.test(word.trim())) return "Clues are just one word.";
+  if (!w) return "Use letters in your clue.";
+  const clash = r.words.find((x, i) => { if (agRevOf(r)["t" + i]) return false; const b = dashNorm(x); return b === w || b.includes(w) || w.includes(b); });
+  return clash ? `"${clash}" is on the board, so you can't use that clue.` : "";
+}
+function agGiveClue(word, n){
+  const r = ROOM.round; if (!r || r.phase !== "clue") return;
+  const w = word.trim().toUpperCase(), log = (r.log || []).slice();
+  log.push(`${agTeamName(r, r.turn)}: clue "${w}" for ${n === 99 ? "unlimited" : n}`);
+  roomRef("round").update({phase:"guess", clue:{w, n}, guesses:n === 0 || n === 99 ? 99 : n + 1, hits:0, taps:0, log});
+}
+function agFinish(upd, winner, reason, log){
+  upd["round/phase"] = "over"; upd["round/winner"] = winner; upd["round/reason"] = reason; upd["round/log"] = log;
+  const sc = Object.assign({}, ROOM.scores || {}), r = ROOM.round;
+  agWinners(Object.assign({}, r, {winner})).forEach(d => { sc[d] = (sc[d] || 0) + 1; });
+  upd.scores = sc;
+}
+// which devices count as winners: in co-op everyone wins or loses together, otherwise the winning team's spymaster
+function agWinners(r){
+  if (!r.winner) return [];
+  if (r.mode === "coop") return r.winner === "r" ? r.players.slice() : [];
+  if (r.mode === "teams") return r.players.filter(d => r.roles[d] === (r.winner === "r" ? "spyR" : "spyB"));
+  return [];
+}
+function agEndTurn(upd, R, log){
+  const rev = upd["round/rev"] || Object.assign({}, agRevOf(R));
+  if (R.mode === "coop"){
+    const open = R.key.map((k, i) => k === "b" && !rev["t" + i] ? i : -1).filter(i => i >= 0);
+    if (open.length){
+      const j = pick(open); rev["t" + j] = "g"; upd["round/rev"] = rev;
+      log.push(`👾 The Glitch grabbed "${R.words[j]}"`);
+      if (open.length === 1){ agFinish(upd, "glitch", "ghost", log); return; }
+    }
+  } else upd["round/turn"] = agOther(R.turn);
+  upd["round/phase"] = "clue"; upd["round/clue"] = null; upd["round/guesses"] = null; upd["round/turnNo"] = (R.turnNo || 1) + 1; upd["round/log"] = log;
+}
+function agGuess(i){
+  const r = ROOM.round;
+  if (!r || r.phase !== "guess" || agRevOf(r)["t" + i]) return;
+  const rev = Object.assign({}, agRevOf(r)); rev["t" + i] = r.turn;
+  const R = Object.assign({}, r, {rev}), k = r.key[i], team = r.turn, other = agOther(team), log = (r.log || []).slice();
+  const upd = {"round/rev":rev, "round/taps":(r.taps || 0) + 1};
+  const word = `"${r.words[i]}"`, lose = r.mode === "coop" ? "glitch" : other;
+  if (k === "x"){ log.push(`💣 ${agTeamName(r, team)} hit the Glitch bomb: ${word}`); agFinish(upd, lose, "bomb", log); }
+  else if (k === team){
+    const hits = (r.hits || 0) + 1; upd["round/hits"] = hits;
+    log.push(`✅ ${word} was right`);
+    if (hits === 3){ const spy = Object.keys(r.roles).find(d => r.roles[d] === agSpyRole(r, team)); if (spy) upd["round/big"] = [...(r.big || []), spy]; }
+    if (!agLeft(R, team)){ log.push(`🎉 ${agTeamName(r, team)} found every word`); agFinish(upd, team, "all", log); }
+    else { const g = (r.guesses || 1) - 1; upd["round/guesses"] = g; if (g <= 0){ log.push("Out of guesses"); agEndTurn(upd, R, log); } else upd["round/log"] = log; }
+  }
+  else if (k === other){
+    log.push(`❌ ${word} belonged to ${r.mode === "coop" ? "the Glitch" : AG_TEAM[other].name}`);
+    if (!agLeft(R, other)) agFinish(upd, lose, "all", log); else agEndTurn(upd, R, log);
+  }
+  else { log.push(`⚪ ${word} was nobody's`); agEndTurn(upd, R, log); }
+  roomRef().update(clean(upd));
+}
+function agPass(){
+  const r = ROOM.round; if (!r || r.phase !== "guess" || !(r.taps > 0)) return;
+  const log = (r.log || []).slice(); log.push(`${agTeamName(r, r.turn)} ended the turn`);
+  const upd = {}; agEndTurn(upd, r, log); roomRef().update(clean(upd));
+}
+
+/* ----- lobby: pick a mode and who is doing what ----- */
+function renderAgentsLobby(app){
+  const ps = rPlayers(), host = isHost(), mode = agMode(), m = AG_MODES[mode], mine = (ROOM.players[DEVICE] || {}).role;
+  const missing = agMissing();
+  app.innerHTML = `
+    <div class="card center">
+      <div class="eyebrow">${GAME_TITLE.agents} · room</div>
+      <div class="who" style="letter-spacing:.25em">${esc(O().code)}</div>
+      <p class="small-print">Spymasters: open Glitch Game Night on your phone, tap 🌐 Play online and join this room.</p>
+    </div>
+    <div class="card"><h3>Mode</h3>
+      ${host ? `<div class="agmodes">${Object.entries(AG_MODES).map(([id, x]) => `<button class="agmode" data-agmode="${id}" aria-pressed="${id === mode}"><b>${x.icon} ${x.name}</b><small>${x.players}</small></button>`).join("")}</div>`
+        : `<p><b>${m.icon} ${m.name}</b> · ${m.players}</p>`}
+      <p class="small-print">${m.text}</p></div>
+    <div class="card"><h3>What's this device?</h3>
+      <div class="agroles">${m.roles.map(role => { const who = agRoleHolder(role), me = who === DEVICE;
+        return `<button class="agrole" data-agrole="${role}" aria-pressed="${me}" ${who && !me ? "disabled" : ""}><b>${AG_ROLE[role]}</b><small>${who ? (me ? "This device ✓" : esc(rName(who))) : esc(AG_ROLE_TEXT[role])}</small></button>`; }).join("")}</div>
+      ${mine && m.roles.includes(mine) ? `<button class="ghost small" id="agclear">I'm just watching</button>` : ""}
+    </div>
+    <div class="card"><h3>In the room (${ps.length})</h3>
+      ${ps.map(p => `<div class="player">${avatarHtml(rAv(p.dev),"sm")}<span class="nm">${esc(rName(p.dev))}${p.dev===DEVICE?" (you)":""}</span>${p.role && m.roles.includes(p.role) ? `<span class="tag">${AG_ROLE[p.role]}</span>` : `<span class="tag">watching</span>`}${p.dev===ROOM.host?`<span class="tag">👑</span>`:""}</div>`).join("")}
+    </div>
+    ${host ? `<button class="big" id="start" ${missing.length ? "disabled" : ""}>${missing.length ? "Still need: " + missing.map(x => AG_ROLE[x]).join(", ") : "Start"}</button>`
+      : `<p class="small-print" style="text-align:center">${missing.length ? "Still need: " + missing.map(x => esc(AG_ROLE[x])).join(", ") : `Waiting for ${esc(rName(ROOM.host))} to start…`}</p>`}
+    ${roomScores()}${roomFoot()}`;
+  bindFoot();
+  app.querySelectorAll("[data-agrole]").forEach(b => b.onclick = () => roomRef("players/" + DEVICE + "/role").set(b.dataset.agrole));
+  const cl = $("#agclear"); if (cl) cl.onclick = () => roomRef("players/" + DEVICE + "/role").remove();
+  if (!host) return;
+  app.querySelectorAll("[data-agmode]").forEach(b => b.onclick = () => roomRef("settings/mode").set(b.dataset.agmode));
+  $("#start").onclick = agStart;
+}
+
+/* ----- the game screens ----- */
+function agGridHtml(r, spy, canTap){
+  const rev = agRevOf(r), over = r.phase === "over";
+  return `<div class="agrid${spy ? " spy" : ""}">${r.words.map((w, i) => {
+    const by = rev["t" + i], k = r.key[i], show = by || spy || over;
+    const cls = ["agt", show ? "k-" + k : "", by ? "rev" : "", by === "g" ? "ghost" : ""].filter(Boolean).join(" ");
+    const lab = by ? `, ${k === "x" ? "Glitch bomb" : k === "n" ? "nobody's" : k === "r" ? (r.mode === "coop" ? "yours" : "Red") : (r.mode === "coop" ? "the Glitch's" : "Blue")}` : "";
+    return `<button class="${cls}" data-ag="${i}" ${canTap && !by ? "" : "disabled"} aria-label="${esc(w + lab)}">${k === "x" && show ? "💣 " : by === "g" ? "👾 " : ""}${esc(w)}</button>`; }).join("")}</div>`;
+}
+function agHeadHtml(r){
+  const coop = r.mode === "coop";
+  const side = t => `<span class="agcount k-${t}"><b>${agLeft(r, t)}</b> ${coop ? (t === "r" ? "yours left" : "👾 Glitch left") : AG_TEAM[t].name + " left"}</span>`;
+  return `<div class="aghead">${side("r")}<span class="eyebrow">${coop ? "Turn " + (r.turnNo || 1) : ""}</span>${side("b")}</div>`;
+}
+function agTurnHtml(r, role){
+  if (r.phase === "over") return "";
+  const t = r.turn, team = agTeamName(r, t), spyName = rName(Object.keys(r.roles).find(d => r.roles[d] === agSpyRole(r, t)));
+  const banner = r.mode === "coop" ? "" : `<div class="agturn k-${t}">${AG_TEAM[t].icon} ${AG_TEAM[t].name}'s turn</div>`;
+  if (r.phase === "clue") return `${banner}<div class="card center"><p class="small-print">${role === agSpyRole(r, t) ? "Your turn to give a clue." : `Waiting for ${esc(spyName)} to give ${r.mode === "coop" ? "a" : esc(AG_TEAM[t].name) + "'s"} clue…`}</p></div>`;
+  const g = r.guesses >= 99 ? "Unlimited guesses" : `${r.guesses} guess${r.guesses === 1 ? "" : "es"} left`;
+  return `${banner}<div class="card center agclue"><div class="eyebrow">${esc(team)}'s clue</div><div class="word">${esc(r.clue.w)} · ${r.clue.n === 99 ? "∞" : r.clue.n}</div><p class="small-print">${g}</p></div>`;
+}
+function agLogHtml(r){ const l = (r.log || []).slice(-6).reverse();
+  return l.length ? `<div class="card"><div class="eyebrow">What happened</div><div class="aglog">${l.map(x => `<div>${esc(x)}</div>`).join("")}</div></div>` : ""; }
+function renderAgentsOnline(app){
+  const r = ROOM.round, o = O(), host = isHost(), role = (r.roles || {})[DEVICE] || null;
+  const isSpy = role && role !== "board";
+  if (r.phase === "over") return renderAgentsOver(app, r, role);
+  const myClue = isSpy && r.phase === "clue" && role === agSpyRole(r, r.turn);
+  const canTap = role === "board" && r.phase === "guess";
+  app.innerHTML = `
+    <div class="spread"><span class="eyebrow">${GAME_TITLE.agents} · ${esc(AG_MODES[r.mode].name)}</span><span class="tag">${role ? AG_ROLE[role] : "👀 watching"}</span></div>
+    ${agHeadHtml(r)}
+    ${agTurnHtml(r, role)}
+    ${myClue ? `<div class="card"><h3>Your clue</h3>
+      <p class="small-print">One word, plus how many of ${r.mode === "coop" ? "your" : esc(AG_TEAM[r.turn].name) + "'s"} words it points to. Stay away from the 💣.</p>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="agw" maxlength="24" placeholder="Clue word" autocomplete="off">
+        <select id="agn" aria-label="How many words" style="width:auto">${[1,2,3,4,5,6,7,8,9,0].map(n => `<option value="${n}" ${n===2?"selected":""}>${n}</option>`).join("")}<option value="99">∞</option></select></div>
+      <p class="small-print" id="agerr" role="alert"></p>
+      <button class="big" id="agsend">Send clue</button></div>` : ""}
+    ${isSpy ? `<p class="small-print" style="text-align:center">🤫 Secret map: only you can see these colors. Don't let the guessers see your screen.</p>` : ""}
+    ${agGridHtml(r, isSpy, canTap)}
+    ${canTap ? `<button class="ghost" id="agpass" ${r.taps > 0 ? "" : "disabled"}>${r.taps > 0 ? "End our turn" : "Make at least one guess"}</button>
+      <p class="small-print" style="text-align:center">Talk it over, then tap a word to guess it.</p>` : ""}
+    ${!role ? `<p class="small-print" style="text-align:center">You're watching this game. You'll get a role next game.</p>` : ""}
+    ${agLogHtml(r)}
+    ${host ? `<button class="ghost small" id="agstop">End this game</button>` : ""}
+    ${roomFoot()}`;
+  bindFoot();
+  if (canTap) app.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => { b.disabled = true; agGuess(+b.dataset.ag); });
+  const ps = $("#agpass"); if (ps) ps.onclick = agPass;
+  const stop = $("#agstop"); if (stop) stop.onclick = () => { if (confirm("End this game and go back to the room?")) roomRef("round").remove(); };
+  if (myClue){
+    const send = () => { const w = $("#agw").value, n = +$("#agn").value, err = agClueProblem(r, w);
+      if (err){ $("#agerr").textContent = err; return; } $("#agsend").disabled = true; agGiveClue(w, n); };
+    $("#agsend").onclick = send; $("#agw").onkeydown = e => { if (e.key === "Enter") send(); };
+  }
+}
+function renderAgentsOver(app, r, role){
+  const o = O(), host = isHost(), coop = r.mode === "coop";
+  const why = {bomb:"hit the 💣 Glitch bomb", all:"found every word", ghost:"grabbed all its words first"}[r.reason] || "";
+  let title, sub;
+  if (coop){ title = r.winner === "r" ? "🎉 You beat the Glitch!" : r.reason === "bomb" ? "💣 Boom. The Glitch wins" : "👾 The Glitch wins";
+    sub = r.winner === "r" ? `Finished in ${r.turnNo || 1} turn${(r.turnNo||1) > 1 ? "s" : ""} with ${agLeft(r, "b")} Glitch word${agLeft(r, "b") === 1 ? "" : "s"} to spare.` : r.reason === "bomb" ? "Your team tapped the bomb." : "It found all its words before you found yours."; }
+  else { const t = AG_TEAM[r.winner] || AG_TEAM.r; title = `${t.icon} ${t.name} wins!`;
+    sub = r.reason === "bomb" ? `${AG_TEAM[agOther(r.winner)].name} hit the 💣 Glitch bomb.` : `${t.name} found every word.`; }
+  app.innerHTML = `
+    <div class="card center"><div class="eyebrow">${GAME_TITLE.agents}</div><h2>${title}</h2><p class="small-print">${esc(sub)}</p>
+      ${o.notesRound === r.id && o.notes ? rewardLines(o.notes) : ""}</div>
+    ${agHeadHtml(r)}
+    <p class="small-print" style="text-align:center">Here's the whole map.</p>
+    ${agGridHtml(r, false, false)}
+    ${agLogHtml(r)}
+    ${host ? `<button class="big" id="agagain">Play again</button><button class="ghost" id="agroles">Change mode or roles</button>`
+      : `<p class="small-print" style="text-align:center">Waiting for ${esc(rName(ROOM.host))} to start the next game…</p>`}
+    ${roomScores()}${roomFoot()}`;
+  bindFoot();
+  if (!host) return;
+  $("#agagain").onclick = agStart;
+  $("#agroles").onclick = () => roomRef("round").remove();
+}
+function agRewards(r, a, o){
+  markRewarded(r.id);
+  if (!a || !r.roles[DEVICE]) return;
+  const won = agWinners(r).includes(DEVICE), xp = won ? 40 : 15;
+  stat(a, "games"); stat(a, "agentgames");
+  const big = (r.big || []).filter(d => d === DEVICE).length; if (big) stat(a, "bigclue", big);
+  o.notes = [`${a.name}: +${xp} XP`]; o.notesRound = r.id;
+  if (won){ a.wins.agents = (a.wins.agents || 0) + 1; o.notes.push(`Mission complete! +${GB.champ} Gbucks`, ...reward(a.id, {xp, gb:GB.champ})); }
+  else o.notes.push(...reward(a.id, {xp}));
+}
 </script>
 
 </body></html>
