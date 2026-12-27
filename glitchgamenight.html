@@ -1124,20 +1124,23 @@ function watchRequests(id){
   r.on("value", s => { S.myReqs = s.val() || {}; if (S.view === "shop" && !$("#overlay").innerHTML) render(); });
 }
 /* gift cards: Gavin makes codes on admin.html (stored at giftcards/{CODE}); each one works once */
-const normGift = t => { const c = String(t).toUpperCase().replace(/[^A-Z0-9]/g, ""); return c.length === 8 ? c.slice(0,4) + "-" + c.slice(4) : null; };
+// same rules as giftKey in admin.html: 4–16 letters/numbers (custom codes allowed); 8-character codes get a dash
+const normGift = t => { const c = String(t).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length < 4 || c.length > 16) return null; return c.length === 8 ? c.slice(0,4) + "-" + c.slice(4) : c; };
 function redeemGift(a, raw){
   const code = normGift(raw);
-  if (!code) return Promise.resolve({msg:"Gift card codes look like ABCD-EFGH."});
+  if (!code) return Promise.resolve({msg:"Gift card codes are 4–16 letters or numbers."});
   if (!fdb) return Promise.resolve({msg:"Gift cards only work when the game is online."});
   // mark it used inside a transaction so the same card can never be spent twice
   return ref("giftcards/" + code).transaction(cur => {
     if (cur === null) return null;   // not loaded yet or doesn't exist; the server decides
     if (cur.used) return;            // already spent: abort
+    if (cur.inactive) return;        // made but not activated yet: abort
     if (cur.expires && cur.expires < Date.now()) return;   // expired: abort
     return {...cur, used:a.id, usedBy:a.name, usedAt:Date.now()};
   }).then(({committed, snapshot}) => {
     const v = snapshot.val();
     if (!v) return {msg:"That gift card code doesn't exist."};
+    if (!v.used && v.inactive) return {msg:"That gift card isn't activated yet. Ask Gavin to turn it on."};
     if (!v.used && v.expires && v.expires < Date.now()) return {msg:"That gift card expired on " + new Date(v.expires).toLocaleDateString() + "."};
     if (!committed || v.used !== a.id) return {msg:"That gift card was already redeemed."};
     a.gbucks += v.amount; saveAccount(a);
@@ -1151,13 +1154,14 @@ function openGiftCard(a, msg){
     <div class="spread"><b>🎁 Redeem gift card</b><button class="ghost small" id="pc">✕</button></div>
     <div class="giftcard"><small>Glitch Game Night</small><b>Gbux Gift Card</b><span>XXXX-XXXX</span></div>
     <label for="gc">Gift card code</label>
-    <input id="gc" placeholder="ABCD-EFGH" autocomplete="off" maxlength="9" style="text-transform:uppercase;letter-spacing:.12em;font-size:1.2rem;text-align:center">
+    <input id="gc" placeholder="ABCD-EFGH" autocomplete="off" maxlength="20" style="text-transform:uppercase;letter-spacing:.12em;font-size:1.2rem;text-align:center">
     ${msg ? `<p class="minus" role="alert">${esc(msg)}</p>` : `<p class="small-print">Get gift cards from Gavin.</p>`}
     <button class="big" id="gcgo">Redeem</button></div></div>`;
   o.querySelector(".paywrap").onclick = e => { if (e.target.classList.contains("paywrap")) close(); };
   $("#pc").onclick = close;
   const gc = $("#gc"); gc.focus();
-  gc.oninput = () => { const c = gc.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,8); gc.value = c.length > 4 ? c.slice(0,4) + "-" + c.slice(4) : c; };
+  // custom codes can be any length, so don't auto-insert the dash; normGift adds it back for 8-character codes
+  gc.oninput = () => { gc.value = gc.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0,20); };
   const go2 = () => { const btn = $("#gcgo"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Checking…`;
     redeemGift(a, gc.value).then(r => {
       if (!r.ok){ openGiftCard(a, r.msg); return; }
