@@ -635,7 +635,8 @@ const POWERS = {
   radio:{name:"Radio", icon:"📻", price:150, text:"Tsunami Meter: shows which quarter of the meter the target is in."},
   scare:{name:"Jumpscare", icon:"👻", price:120, text:"Troll the next person: their secret screen opens with a jumpscare."},
   letter:{name:"First Letter", icon:"🔤", price:160, text:"If you're the lizard, see the first letter of the secret word."},
-  radar:{name:"Lizard Radar", icon:"📡", price:220, text:"If you're NOT the lizard, find out one player who is definitely safe."}
+  radar:{name:"Lizard Radar", icon:"📡", price:220, text:"If you're NOT the lizard, find out one player who is definitely safe."},
+  call:{name:"Lizard Call", icon:"🦎", price:250, text:"Use it on your secret role screen and you'll be the lizard next round. Only used up if it works."}
 };
 const xpNeed = lvl => 40 + lvl*20;
 const PACK_EVERY = 2;
@@ -654,7 +655,7 @@ const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.
 const ref = path => fdb.ref(ROOT + "/" + path);
 // Firebase drops empty arrays/objects, so fill them back in when an account loads
 function fixAccount(a){
-  a.items = a.items || []; a.power = Object.assign({hint:0, radio:0, scare:0, letter:0, radar:0}, a.power || {});
+  a.items = a.items || []; a.power = Object.assign({hint:0, radio:0, scare:0, letter:0, radar:0, call:0}, a.power || {});
   a.wins = Object.assign({lizard:0, tsunami:0, dash:0}, a.wins || {}); a.colors = a.colors || {};
   a.avatar = Object.assign({face:"f-frog", bg:"bg-sky", hat:null, badge:null, outfit:null, nametag:null, skin:null}, a.avatar || {});
   a.stats = a.stats || {}; a.ach = a.ach || {};
@@ -1999,14 +2000,37 @@ const LIZ_MEMES = [["Me nodding","like I know the word"],["When they say \"you k
 const LIZ_END = [["The lizard","when someone accidentally says the word"],["Nobody:","The lizard: \"it's like... a thing\""],["When you vote out","your own best friend"],["Me after","voting the wrong person"]];
 const memeHtml = (m, face) => `<div class="meme" aria-label="Meme: ${esc(m[0]+" "+m[1])}"><div class="t">${esc(m[0])}</div><div class="face">${face}</div><div class="t">${esc(m[1])}</div></div>`;
 
+// strong randomness for picking lizards and clue order (falls back to Math.random)
+const lizRand = () => { try { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; } catch(e){ return Math.random(); } };
+const lizShuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(lizRand()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const lizCount = c => { if (c !== "R") return +c || 1; const roll = lizRand(); return roll < .1 ? 3 : roll < .3 ? 2 : 1; };
+// Pick k lizards from ids. Anyone who used Lizard Call goes in first (random among them if too many).
+// The rest is random but weighted, so whoever was the lizard last round is much less likely to repeat
+// (hist = [last round's lizards, the round before's]). Nobody is ever ruled out completely.
+function pickLizards(ids, k, wanted, hist){
+  k = Math.min(k, ids.length);
+  const out = lizShuffle(ids.filter(x => wanted.includes(x))).slice(0, k);
+  const was = (h, x) => Array.isArray(h) && h.includes(x);
+  while (out.length < k){
+    const pool = ids.filter(x => !out.includes(x));
+    const w = pool.map(x => was(hist[0], x) ? .25 : was(hist[1], x) ? .6 : 1);
+    let roll = lizRand() * w.reduce((s,v) => s + v, 0), j = 0;
+    while (j < w.length - 1 && roll >= w[j]){ roll -= w[j]; j++; }
+    out.push(pool[j]);
+  }
+  return out;
+}
 function lizNewRound(){
-  const l = S.lobby.lizard, n = l.players.length;
+  const l = S.lobby.lizard, n = l.players.length, ids = [...Array(n).keys()];
   const cat = l.cat === "Random" ? pick(Object.keys(CATS)) : l.cat;
-  let count = l.lizards;
-  if (count === "R"){ const roll = Math.random(); count = roll < .1 ? 3 : roll < .3 ? 2 : 1; }
-  const liz = shuffle([...Array(n).keys()]).slice(0, Math.min(+count, n));
-  const start = Math.floor(Math.random()*n);
-  S.liz.r = { cat, word:pick(CATS[cat]), liz, turn:0, phase:"blank", order:[...Array(n).keys()].map(k => (start+k)%n),
+  const G = S.liz; G.hist = G.hist || []; G.next = G.next || {};
+  // Lizard Call only counts if that player still has one
+  const wanted = ids.filter(i => G.next[i] && l.players[i].acct && (DATA.accounts[l.players[i].acct]?.power.call > 0));
+  const liz = pickLizards(ids, lizCount(l.lizards), wanted, G.hist);
+  const called = liz.filter(i => wanted.includes(i));
+  called.forEach(i => spendPower(l.players[i], "call"));   // only used up when it worked
+  G.next = {}; G.hist = [liz, G.hist[0] || null];
+  G.r = { cat, word:pick(CATS[cat]), liz, called, turn:0, phase:"blank", order:lizShuffle(ids),
     memeA:pick(LIZ_MEMES), memeB:pick(LIZ_END), outcome:null, hint:{}, letter:{}, radar:{}, scareBy:null, notes:[] };
   go("liz");
 }
@@ -2042,6 +2066,8 @@ function renderLizard(app){
       ${isLiz && !r.letter[i] ? powerBtn(P[i], "letter", "useletter", "Use First Letter") : ""}
       ${!isLiz && r.radar[i] === undefined ? powerBtn(P[i], "radar", "useradar", "Use Lizard Radar") : ""}
       ${i < n-1 && !r.scareSet ? powerBtn(P[i], "scare", "usescare", "Jumpscare " + esc(nm(i+1))) : ""}
+      ${(r.called || []).includes(i) ? `<p class="small-print">🦎 Your Lizard Call worked.</p>` : ""}
+      ${G.next && G.next[i] ? `<p class="small-print">🦎 Lizard Call set: you'll be the lizard next round.</p>` : powerBtn(P[i], "call", "usecall", "Be the lizard next round")}
       ${isLiz ? memeHtml(r.memeA, "🦎") : ""}
       <button class="big" id="hide">I'm done, hide it</button>`;
     const uh = $("#usehint"); if (uh) uh.onclick = () => { if (spendPower(P[i], "hint")){ r.hint[i] = true; render(); } };
@@ -2049,6 +2075,7 @@ function renderLizard(app){
     const ur = $("#useradar"); if (ur) ur.onclick = () => { if (spendPower(P[i], "radar")){
       const safe = [...Array(n).keys()].filter(k => k !== i && !r.liz.includes(k));
       r.radar[i] = safe.length ? nm(pick(safe)) : null; render(); } };
+    const uc = $("#usecall"); if (uc) uc.onclick = () => { G.next = G.next || {}; G.next[i] = true; render(); };
     const us = $("#usescare"); if (us) us.onclick = () => { if (spendPower(P[i], "scare")){ r.scareSet = nm(i); us.outerHTML = `<p class="small-print">👻 Set! ${esc(nm(i+1))} is getting jumpscared.</p>`; } };
     $("#hide").onclick = () => { r.phase = "after"; r.hiddenAt = Date.now(); render(); };
     return;
@@ -2474,12 +2501,12 @@ function lizStartOnline(){
   const ps = rPlayers().map(p => p.dev), st = ROOM.settings || {};
   if (ps.length < 3) return;
   const cat = !st.cat || st.cat === "Random" ? pick(Object.keys(CATS)) : st.cat;
-  let count = st.lizards || 1;
-  if (count === "R"){ const roll = Math.random(); count = roll < .1 ? 3 : roll < .3 ? 2 : 1; }
-  const liz = shuffle(ps).slice(0, Math.min(+count, ps.length));
-  const start = Math.floor(Math.random()*ps.length);
-  roomRef().update({round:{id:Date.now(), cat, word:pick(CATS[cat]), liz, order:ps.map((_,k) => ps[(start+k)%ps.length]), players:ps,
-    phase:"roles", memeA:pick(LIZ_MEMES), memeB:pick(LIZ_END)}, ready:null, scares:null});
+  const callFor = ROOM.lizNext || {}, hist = Array.isArray(ROOM.lizHist) ? ROOM.lizHist : [];
+  const wanted = ps.filter(d => { const p = ROOM.players[d], a = callFor[d] && p && p.acct && DATA.accounts[p.acct]; return a && a.power.call > 0; });
+  const liz = pickLizards(ps, lizCount(st.lizards || 1), wanted, hist);
+  const called = liz.filter(d => wanted.includes(d));   // each of these players' own device spends their Lizard Call
+  roomRef().update(clean({round:{id:Date.now(), cat, word:pick(CATS[cat]), liz, called, order:lizShuffle(ps), players:ps,
+    phase:"roles", memeA:pick(LIZ_MEMES), memeB:pick(LIZ_END)}, ready:null, scares:null, lizNext:null, lizHist:[liz, hist[0] || null]}));
 }
 function lizOutcomeOnline(outcome){
   const r = ROOM.round, sc = Object.assign({}, ROOM.scores || {});
@@ -2693,6 +2720,8 @@ function renderLizOnline(app){
       ${isLiz && !showHint ? powerBtn({acct:o.acct}, "hint", "usehint", "Use Lizard Hint") : ""}
       ${isLiz && !o.letter ? powerBtn({acct:o.acct}, "letter", "useletter", "Use First Letter") : ""}
       ${!isLiz && o.radar === undefined ? powerBtn({acct:o.acct}, "radar", "useradar", "Use Lizard Radar") : ""}
+      ${(r.called || []).includes(me) ? `<p class="small-print">🦎 Your Lizard Call worked.</p>` : ""}
+      ${(ROOM.lizNext || {})[me] ? `<p class="small-print">🦎 Lizard Call set: you'll be the lizard next round.</p>` : powerBtn({acct:o.acct}, "call", "usecall", "Be the lizard next round")}
       <button class="ghost" id="hide">Hide my role</button>`
       : `<div class="card center" style="min-height:200px;justify-content:center"><h3>Your role is hidden</h3><p class="small-print">Make sure nobody can see your screen.</p><button class="big" id="show">Show my role</button></div>`;
     app.innerHTML = bar + role + scarePicker(r) + `
@@ -2707,6 +2736,12 @@ function renderLizOnline(app){
     const ua = $("#useradar"); if (ua) ua.onclick = () => { if (spendPower({acct:o.acct}, "radar")){
       const safe = r.players.filter(d => d !== me && !r.liz.includes(d));
       o.radar = safe.length ? rName(pick(safe)) : null; render(); } };
+    const uc = $("#usecall"); if (uc) uc.onclick = () => roomRef("lizNext/" + me).set(true);
+    // a Lizard Call that worked is spent by the caller's own device, once per round
+    if ((r.called || []).includes(me) && o.acct){
+      let spent; try { spent = localStorage.getItem("ggn-callspent"); } catch(e){ spent = o.callSpent; }
+      if (spent !== String(r.id)){ o.callSpent = String(r.id); try { localStorage.setItem("ggn-callspent", String(r.id)); } catch(e){} spendPower({acct:o.acct}, "call"); }
+    }
     const rd = $("#ready"); if (rd) rd.onclick = () => { o.show = false; roomRef("ready/" + me).set(true); };
     const g = $("#go"); if (g) g.onclick = () => roomRef("round/phase").set("clues");
     bindScare(); bindFoot(); return;
