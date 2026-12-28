@@ -286,7 +286,7 @@
       <label>Ends</label>
       <select id="se-for" onchange="toggleDate('se')"><option value="0">No end date</option><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="24">1 day</option><option value="168">1 week</option><option value="336">2 weeks</option><option value="720">1 month</option><option value="custom">Pick a date…</option></select>
       <input type="datetime-local" id="se-date" style="display:none;margin-top:8px" aria-label="Season end date">
-      <div class="btn-row"><button class="btn btn-primary" onclick="setSeason()">Save season</button><button class="btn" onclick="nextSeason()">Start next season →</button></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="setSeason()">Save season</button><button class="btn" id="se-next" onclick="nextSeason()">Start next season →</button></div>
       <div class="status" id="se-status"></div>
       <div class="token-note" id="se-now"></div>
     </div>
@@ -927,10 +927,15 @@ function drawFreeze(){
 async function setFrozen(id, on){
   try { await gref(`accounts/${id}/frozen`).set(on ? true : null); } catch(e){ alert(e.message); }
 }
+// theme names built into glitchgamenight.html (SEASON_INFO there); keep these in step when adding a season
+const SEASON_NAMES = {1:"Season 1", 2:"❄️ Frostbite", 3:"🏴‍☠️ Sunken Treasure"};
+const seasonLabel = id => SEASON_NAMES[id] || ("Season " + id);
 function drawSeason(){
   const now = document.getElementById('se-now'); if (!now) return;
   const s = ggnSettings.season || {};
-  now.textContent = s.id ? `Live: ${s.name || ("Season " + s.id)} (season ${s.id})${s.until ? " · ends " + new Date(s.until).toLocaleString() : " · no end date"}` : "No season set — players see the default Season 1.";
+  const next = (s.id || 1) + 1, nb = document.getElementById('se-next');
+  if (nb) nb.textContent = SEASON_NAMES[next] ? `Start ${seasonLabel(next)} →` : "Start next season →";
+  now.textContent = s.id ? `Live: ${s.name || seasonLabel(s.id)} (season ${s.id})${s.until ? " · ends " + new Date(s.until).toLocaleString() : " · no end date"}` : "No season set — players see the default Season 1.";
   if (s.id && !document.getElementById('se-id').value){ document.getElementById('se-id').value = s.id; document.getElementById('se-name').value = s.name || ""; }
 }
 async function setSeason(){
@@ -942,10 +947,11 @@ async function setSeason(){
 }
 async function nextSeason(){
   const cur = (ggnSettings.season && ggnSettings.season.id) || 1, next = cur + 1;
-  if (!confirm("Start season " + next + "? This resets everyone's tier progress and premium pass. They keep the items they already unlocked.")) return;
+  if (!SEASON_NAMES[next] && !confirm("Season " + next + " has no theme built into the game yet, so players will get the default reward pool and the old packs. Start it anyway?")) return;
+  if (!confirm("Start season " + next + " (" + seasonLabel(next) + ")? This resets everyone's tier progress and premium pass. They keep the items they already unlocked.")) return;
   try { await gref("settings/season").set({id:next, name:null, until:null, at:Date.now()});
     document.getElementById('se-id').value = next; document.getElementById('se-name').value = "";
-    showStatus('se-status','\u2713 Season ' + next + ' started.','success'); }
+    showStatus('se-status','\u2713 ' + seasonLabel(next) + ' (season ' + next + ') started.','success'); }
   catch(e){ showStatus('se-status','\u2717 '+e.message,'error'); }
 }
 function drawAcctSelect(){

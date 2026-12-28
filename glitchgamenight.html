@@ -175,6 +175,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .pk-snow{background:linear-gradient(140deg,#1d4ed8,#38bdf8)}
 .pk-arcade{background:linear-gradient(140deg,#0e7490,#7e22ce)}
 .pk-cafe{background:linear-gradient(140deg,#78350f,#b45309)}
+.pk-wreck{background:linear-gradient(140deg,#78350f,#0f766e)}
+.pk-gold{background:linear-gradient(140deg,#b45309,#eab308)}
+.pk-reef{background:linear-gradient(140deg,#db2777,#0891b2)}
+.pk-abyss{background:linear-gradient(140deg,#1e1b4b,#020617)}
+.pk-island{background:linear-gradient(140deg,#0d9488,#f59e0b)}
+.pk-tavern{background:linear-gradient(140deg,#7c2d12,#292524)}
 .roomrow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
 .roomrow .ic{font-size:1.8rem;line-height:1}
 .roomrow small{color:var(--muted)}
@@ -476,6 +482,100 @@ const SEASON_PACKS = {2: {
 Object.values(SEASON_PACKS).forEach(set => Object.entries(set).forEach(([pid,p]) => addItems(p.items, {pack:pid})));
 function curPacks(){ return SEASON_PACKS[seasonMeta().id] || PACKS; }
 function allPacks(){ return Object.assign({}, PACKS, ...Object.values(SEASON_PACKS)); }
+
+/* ================= SEASON 3 — 🏴‍☠️ SUNKEN TREASURE (pirates + the deep sea) =================
+   Goes live when the admin page starts season 3. Battle pass set, Season Shop and packs all key off the season number. */
+Object.assign(SKIN_SVG, {
+// battle pass skins
+"s3-ghostcap":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#134e4a"/><path d="M38 100 L50 82 L62 100Z" fill="#fbbf24"/><path d="M33 50 Q33 28 50 28 Q67 28 67 50 L67 66 Q63 61 59 66 Q55 61 50 66 Q45 61 41 66 Q37 61 33 66Z" fill="#a7f3d0" opacity=".85"/><ellipse cx="43" cy="47" rx="3.2" ry="4" fill="#064e3b"/><ellipse cx="57" cy="47" rx="3.2" ry="4" fill="#064e3b"/><path d="M44 56 q6 -3 12 0" stroke="#064e3b" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 34 Q50 8 76 34 Q50 26 24 34Z" fill="#111827"/><path d="M24 34 Q50 26 76 34" stroke="#fbbf24" stroke-width="2" fill="none"/><circle cx="50" cy="22" r="3.5" fill="#f8fafc"/></svg>`,
+"s3-mermaid":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#0d9488"/><circle cx="43" cy="90" r="5" fill="#c4b5fd"/><circle cx="57" cy="90" r="5" fill="#c4b5fd"/><path d="M30 74 Q24 40 50 27 Q76 40 70 74 Q66 58 66 46 Q50 34 34 46 Q34 58 30 74Z" fill="#f43f5e"/><rect x="45" y="55" width="10" height="13" fill="#eab688"/><circle cx="50" cy="46" r="17" fill="#f3c79b"/><path d="M34 44 Q36 30 50 30 Q64 30 66 44 Q58 36 50 36 Q42 36 34 44Z" fill="#f43f5e"/><circle cx="44" cy="47" r="2.3" fill="#26323a"/><circle cx="56" cy="47" r="2.3" fill="#26323a"/><circle cx="41" cy="52" r="3" fill="#f6a6b6" opacity=".7"/><circle cx="59" cy="52" r="3" fill="#f6a6b6" opacity=".7"/><path d="M45 54 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M64 31 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5Z" fill="#fbbf24"/></svg>`,
+"s3-diver":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M12 100 Q50 68 88 100Z" fill="#475569"/><rect x="40" y="66" width="20" height="8" rx="2" fill="#a16207"/><circle cx="50" cy="45" r="24" fill="#ca8a04"/><circle cx="50" cy="45" r="14" fill="#0c4a6e" stroke="#fde68a" stroke-width="3"/><circle cx="45" cy="45" r="2.3" fill="#e0f2fe"/><circle cx="55" cy="45" r="2.3" fill="#e0f2fe"/><path d="M45 50 q5 3 10 0" stroke="#e0f2fe" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="29" cy="45" r="2.5" fill="#fde68a"/><circle cx="71" cy="45" r="2.5" fill="#fde68a"/><circle cx="50" cy="24" r="2.5" fill="#fde68a"/><circle cx="42" cy="39" r="2" fill="#bae6fd" opacity=".6"/></svg>`,
+"s3-octopirate":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M24 80 q-8 10 0 16 M38 84 q-4 10 2 14 M62 84 q4 10 -2 14 M76 80 q8 10 0 16" stroke="#7c3aed" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="52" rx="28" ry="30" fill="#8b5cf6"/><path d="M23 42 Q24 20 50 20 Q76 20 77 42 Q50 32 23 42Z" fill="#dc2626"/><circle cx="40" cy="28" r="1.8" fill="#fff"/><circle cx="52" cy="25" r="1.8" fill="#fff"/><circle cx="63" cy="29" r="1.8" fill="#fff"/><path d="M23 46 L62 40" stroke="#111" stroke-width="2"/><circle cx="41" cy="52" r="6" fill="#111"/><circle cx="59" cy="52" r="5" fill="#fff"/><circle cx="60" cy="53" r="2.4" fill="#1e1b4b"/><path d="M44 66 q6 4 12 0" stroke="#4c1d95" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="62" r="2.5" fill="#c4b5fd"/><circle cx="68" cy="62" r="2.5" fill="#c4b5fd"/></svg>`,
+"s3-deckhand":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#1e3a8a"/><path d="M30 86 H70 M22 92 H78 M17 98 H83" stroke="#f8fafc" stroke-width="3"/><rect x="45" y="55" width="10" height="13" fill="#eab688"/><circle cx="50" cy="46" r="17" fill="#f3c79b"/><circle cx="44" cy="48" r="2.3" fill="#26323a"/><circle cx="56" cy="48" r="2.3" fill="#26323a"/><path d="M45 55 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M33 43 Q33 28 50 28 Q67 28 67 43Z" fill="#dc2626"/><path d="M66 38 l9 -3 l-3 8Z" fill="#dc2626"/><circle cx="42" cy="35" r="1.6" fill="#fff"/><circle cx="54" cy="33" r="1.6" fill="#fff"/></svg>`,
+"s3-snorkel":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 72 86 100Z" fill="#f97316"/><path d="M30 88 Q50 80 70 88" stroke="#fde68a" stroke-width="3" fill="none"/><rect x="45" y="55" width="10" height="13" fill="#eab688"/><circle cx="50" cy="46" r="17" fill="#f3c79b"/><path d="M33 40 Q34 28 50 28 Q66 28 67 40 Q50 33 33 40Z" fill="#3f2a14"/><circle cx="44" cy="46" r="2.3" fill="#26323a"/><circle cx="56" cy="46" r="2.3" fill="#26323a"/><rect x="36" y="40" width="28" height="13" rx="6" fill="#7dd3fc" stroke="#0f172a" stroke-width="2.5" opacity=".8"/><path d="M33 44 H36 M64 44 H67" stroke="#0f172a" stroke-width="3"/><path d="M45 57 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M68 56 V28 q0 -4 4 -4" stroke="#facc15" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+// Season Shop skins
+"s3-shark":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#64748b"/><path d="M44 26 L54 4 L62 28Z" fill="#64748b"/><circle cx="50" cy="48" r="26" fill="#94a3b8"/><circle cx="50" cy="51" r="17" fill="#f3c79b"/><path d="M35 41 L38 46 L41 39 L44 44 L47 37 L50 43 L53 37 L56 44 L59 39 L62 46 L65 41 Q50 30 35 41Z" fill="#fff"/><circle cx="44" cy="52" r="2.3" fill="#26323a"/><circle cx="56" cy="52" r="2.3" fill="#26323a"/><path d="M45 58 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M27 54 h4 M27 58 h4 M69 54 h4 M69 58 h4" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg>`,
+"s3-navigator":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#1e3a8a"/><path d="M42 74 L50 84 L58 74" stroke="#f8fafc" stroke-width="3" fill="none"/><circle cx="50" cy="89" r="2" fill="#fbbf24"/><circle cx="50" cy="96" r="2" fill="#fbbf24"/><rect x="45" y="55" width="10" height="13" fill="#eab688"/><circle cx="50" cy="47" r="17" fill="#f3c79b"/><circle cx="44" cy="49" r="2.3" fill="#26323a"/><circle cx="56" cy="49" r="2.3" fill="#26323a"/><path d="M45 56 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M29 35 Q50 18 71 35 L68 41 H32Z" fill="#f8fafc"/><path d="M30 41 H70 Q66 46 50 46 Q34 46 30 41Z" fill="#111827"/><circle cx="50" cy="35" r="3" fill="#fbbf24"/></svg>`,
+"s3-krakenking":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M20 100 q4 -16 14 -14 M38 100 q0 -14 8 -14 M62 100 q0 -14 -8 -14 M80 100 q-4 -16 -14 -14" stroke="#b91c1c" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="56" rx="26" ry="28" fill="#dc2626"/><path d="M32 34 L36 18 L43 28 L50 14 L57 28 L64 18 L68 34Z" fill="#fbbf24"/><circle cx="50" cy="25" r="2.5" fill="#22d3ee"/><circle cx="41" cy="54" r="6" fill="#fde047"/><circle cx="59" cy="54" r="6" fill="#fde047"/><rect x="40" y="50" width="2.5" height="8" rx="1.2" fill="#111"/><rect x="58" y="50" width="2.5" height="8" rx="1.2" fill="#111"/><path d="M42 68 q8 5 16 0" stroke="#7f1d1d" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="66" r="2.5" fill="#fca5a5"/><circle cx="67" cy="66" r="2.5" fill="#fca5a5"/></svg>`,
+"s3-pearlqueen":`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 100 Q50 70 86 100Z" fill="#7c3aed"/><path d="M30 74 Q24 40 50 27 Q76 40 70 74 Q66 58 66 46 Q50 34 34 46 Q34 58 30 74Z" fill="#bfdbfe"/><rect x="45" y="55" width="10" height="13" fill="#eab688"/><circle cx="50" cy="46" r="17" fill="#f3c79b"/><path d="M34 44 Q36 30 50 30 Q64 30 66 44 Q58 36 50 36 Q42 36 34 44Z" fill="#bfdbfe"/><circle cx="44" cy="48" r="2.3" fill="#26323a"/><circle cx="56" cy="48" r="2.3" fill="#26323a"/><circle cx="41" cy="53" r="3" fill="#f6a6b6" opacity=".7"/><circle cx="59" cy="53" r="3" fill="#f6a6b6" opacity=".7"/><path d="M45 55 q5 3 10 0" stroke="#a65a38" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M36 31 Q50 23 64 31" stroke="#e2e8f0" stroke-width="2" fill="none"/><circle cx="36" cy="31" r="3" fill="#fff"/><circle cx="43" cy="27" r="3" fill="#fff"/><circle cx="57" cy="27" r="3" fill="#fff"/><circle cx="64" cy="31" r="3" fill="#fff"/><circle cx="50" cy="22" r="4.5" fill="#fbcfe8"/><circle cx="42" cy="73" r="2" fill="#fff"/><circle cx="46" cy="75" r="2" fill="#fff"/><circle cx="50" cy="76" r="2" fill="#fff"/><circle cx="54" cy="75" r="2" fill="#fff"/><circle cx="58" cy="73" r="2" fill="#fff"/></svg>`
+});
+// Season 3 battle pass set (never sold in the shop): [id, type, value, name, rarity, shine]
+const SEASON3_SUNKEN = [
+  ["w3-sk-ghostcap","skin",SKIN_SVG["s3-ghostcap"],"Ghost Captain","legendary"],
+  ["w3-sk-mermaid","skin",SKIN_SVG["s3-mermaid"],"Mermaid","legendary"],
+  ["w3-nt-gold","nametag","linear-gradient(90deg,#fde68a,#f59e0b,#fff7d6,#f59e0b,#fde68a)","Sunken Gold","legendary",true],
+  ["w3-sk-diver","skin",SKIN_SVG["s3-diver"],"Deep Diver","epic"],
+  ["w3-sk-octopirate","skin",SKIN_SVG["s3-octopirate"],"Octo Pirate","epic"],
+  ["w3-shark","face","🦈","Shark","epic"],
+  ["w3-squid","face","🦑","Giant Squid","epic"],
+  ["w3-merfolk","face","🧜","Merfolk","epic"],
+  ["w3-gem","badge","💎","Ocean Gem","epic"],
+  ["w3-cutlass","badge","🗡️","Cutlass","epic"],
+  ["w3-compass","badge","🧭","Compass","epic"],
+  ["w3-hook","badge","🪝","Captain's Hook","epic"],
+  ["w3-nt-glow","nametag","linear-gradient(90deg,#22d3ee,#a855f7,#2dd4bf,#a855f7,#22d3ee)","Bioluminescent","epic",true],
+  ["w3-nt-coral","nametag","linear-gradient(90deg,#fb7185,#fb923c,#fb7185)","Coral Reef","epic"],
+  ["w3-bg-wreck","bg","linear-gradient(135deg,#0f766e,#164e63,#78350f)","Sunken Ship","epic"],
+  ["w3-sk-deckhand","skin",SKIN_SVG["s3-deckhand"],"Deckhand","rare"],
+  ["w3-sk-snorkel","skin",SKIN_SVG["s3-snorkel"],"Snorkeler","rare"],
+  ["w3-puffer","face","🐡","Pufferfish","rare"],
+  ["w3-crab","face","🦀","Crab","rare"],
+  ["w3-turtle","face","🐢","Sea Turtle","rare"],
+  ["w3-shell","badge","🐚","Seashell","rare"],
+  ["w3-coral","badge","🪸","Coral","rare"],
+  ["w3-doubloon","badge","🪙","Doubloon","rare"],
+  ["w3-island","badge","🏝️","Desert Island","rare"],
+  ["w3-wave","badge","🌊","Big Wave","rare"],
+  ["w3-bg-lagoon","bg","#2dd4bf","Lagoon","rare"],
+  ["w3-fish","badge","🐟","Fish","common"],
+  ["w3-bubbles","badge","🫧","Bubbles","common"],
+  ["w3-sail","badge","⛵","Sailboat","common"],
+  ["w3-shrimp","badge","🦐","Shrimp","common"],
+  ["w3-bg-sand","bg","#fde68a","Sandy Shore","common"],
+  ["w3-bg-nightsea","bg","#0c1e3a","Night Sea","common"]
+];
+// Season 3 shop catalog (commons always in stock, the rest rotate through Featured)
+const S3_SHOP = [
+  ["s3-f-koala","face","🐨","Koala","common"],["s3-f-pig","face","🐷","Piggy","common"],["s3-b-melon","badge","🍉","Watermelon","common"],
+  ["s3-b-phones","badge","🎧","Headphones","common"],["s3-b-taco","badge","🌮","Taco","common"],["s3-b-juice","badge","🧃","Juice Box","common"],
+  ["s3-o-tee","outfit","👕","T-Shirt","common"],["s3-o-swim","outfit","🩱","Swimsuit","common"],["s3-h-cap","hat","🧢","Cap","common"],
+  ["s3-b-beach","badge","🏖️","Beach Day","common"],["s3-bg-coral","bg","#fb7185","Coral","common"],["s3-bg-foam","bg","#99f6e4","Seafoam","common"],
+  ["s3-f-otter","face","🦦","Otter","rare"],["s3-f-dolphin","face","🐬","Dolphin","rare"],["s3-b-skate","badge","🛹","Skateboard","rare"],
+  ["s3-b-guitar","badge","🎸","Guitar","rare"],["s3-b-surf","badge","🏄","Surfer","rare"],["s3-o-rain","outfit","🧥","Rain Jacket","rare"],
+  ["s3-nt-lemon","nametag","linear-gradient(90deg,#fde047,#facc15)","Lemonade","rare"],["s3-nt-tide","nametag","linear-gradient(90deg,#2dd4bf,#3b82f6)","Tidepool","rare"],
+  ["s3-bg-waves","bg","linear-gradient(135deg,#a5f3fc,#c4b5fd)","Pastel Waves","rare"],
+  ["s3-f-dragon","face","🐉","Dragon","epic"],["s3-f-peacock","face","🦚","Peacock","epic"],["s3-b-rocket","badge","🚀","Rocket","epic"],
+  ["s3-sk-shark","skin",SKIN_SVG["s3-shark"],"Shark Suit","epic"],["s3-sk-navigator","skin",SKIN_SVG["s3-navigator"],"Navigator","epic"],
+  ["s3-nt-lava","nametag","linear-gradient(90deg,#f43f5e,#f97316,#facc15,#f97316,#f43f5e)","Lava Lamp","epic",true],
+  ["s3-bg-galaxy","bg","linear-gradient(135deg,#1e1b4b,#6d28d9,#0ea5e9)","Galaxy","epic"],
+  ["s3-sk-kraken","skin",SKIN_SVG["s3-krakenking"],"Kraken King","legendary"],["s3-sk-pearl","skin",SKIN_SVG["s3-pearlqueen"],"Pearl Queen","legendary"],
+  ["s3-nt-pearl","nametag","linear-gradient(90deg,#fdf2f8,#c4b5fd,#a5f3fc,#fbcfe8,#fdf2f8)","Pearlescent","legendary",true],
+  ["s3-bg-vault","bg","linear-gradient(135deg,#78350f,#f59e0b,#fde68a)","Treasure Vault","legendary"]
+];
+S3_SHOP.forEach(([id,type,v,name,rarity,shine]) => addItems([[id,type,v,name]], {rarity, price:RARITY[rarity].price, shine:!!shine, s3shop:true}));
+SEASON_SHOPS[3] = ["common","rare","epic","legendary"].reduce((o,r) => (o[r] = S3_SHOP.filter(x => x[4] === r).map(x => x[0]), o), {});
+// Season 3 packs replace the Season 2 packs while Season 3 is live
+SEASON_PACKS[3] = {
+  s3wreck:{name:"Shipwreck Salvage", css:"pk-wreck", blurb:"Barnacles, rope and one very soggy map", items:[
+    ["s3p-wood","badge","🪵","Driftwood"],["s3p-barrel","badge","🛢️","Old barrel"],["s3p-rope","badge","🪢","Ship rope"],["s3p-anchor","badge","⚓","Rusty anchor"],
+    ["s3p-light","badge","🔦","Dive light"],["s3p-key","badge","🗝️","Old key"],["s3p-sick","face","🤢","Seasick"],["s3p-planks","bg","linear-gradient(135deg,#78350f,#164e63)","Wreck Wood"]]},
+  s3gold:{name:"Treasure Hunt", css:"pk-gold", blurb:"Follow the map. Dig where the X is.", items:[
+    ["s3p-loot","badge","💰","Loot bag"],["s3p-crown","badge","👑","Gold crown"],["s3p-vase","badge","🏺","Ancient vase"],["s3p-pick","badge","⛏️","Pickaxe"],
+    ["s3p-x","badge","📍","X marks the spot"],["s3p-lock","badge","🔐","Locked chest"],["s3p-rich","face","🤑","Filthy rich"],["s3p-pile","bg","linear-gradient(135deg,#f59e0b,#fde68a)","Gold Pile"]]},
+  s3reef:{name:"Coral Reef", css:"pk-reef", blurb:"Bright fish and brighter coral", items:[
+    ["s3p-tropic","badge","🐠","Tropical fish"],["s3p-jelly","badge","🪼","Jellyfish"],["s3p-weed","badge","🌿","Seaweed"],["s3p-lobster","badge","🦞","Lobster"],
+    ["s3p-star","badge","⭐","Starfish"],["s3p-oyster","badge","🦪","Oyster"],["s3p-whale","face","🐋","Blue whale"],["s3p-glow","bg","linear-gradient(135deg,#f472b6,#22d3ee)","Reef Glow"]]},
+  s3abyss:{name:"Into the Abyss", css:"pk-abyss", blurb:"Way down where the light can't reach", items:[
+    ["s3p-dark","badge","🌑","Dark water"],["s3p-plankton","badge","🦠","Glowing plankton"],["s3p-eye","badge","👁️","Something watching"],["s3p-serpent","badge","🐍","Sea serpent"],
+    ["s3p-statue","badge","🗿","Sunken statue"],["s3p-trench","badge","🕳️","Deep trench"],["s3p-scared","face","😱","Scared"],["s3p-midnight","bg","linear-gradient(135deg,#020617,#1e1b4b)","Midnight Zone"]]},
+  s3island:{name:"Island Getaway", css:"pk-island", blurb:"Shipwrecked, but honestly it's nice here", items:[
+    ["s3p-palm","badge","🌴","Palm tree"],["s3p-coconut","badge","🥥","Coconut"],["s3p-pine","badge","🍍","Pineapple"],["s3p-flower","badge","🌺","Hibiscus"],
+    ["s3p-canoe","badge","🛶","Canoe"],["s3p-fire","badge","🔥","Beach bonfire"],["s3p-chill","face","😌","Relaxed"],["s3p-sunset","bg","linear-gradient(135deg,#f97316,#ec4899,#6366f1)","Sunset Beach"]]},
+  s3tavern:{name:"Pirate Tavern", css:"pk-tavern", blurb:"Sea songs, card games and very old bread", items:[
+    ["s3p-leg","badge","🍗","Drumstick"],["s3p-cheese","badge","🧀","Cheese wheel"],["s3p-fiddle","badge","🎻","Fiddle"],["s3p-banjo","badge","🪕","Banjo"],
+    ["s3p-cards","badge","🃏","Card game"],["s3p-candle","badge","🕯️","Candle"],["s3p-stranger","face","🥸","Sneaky stranger"],["s3p-lantern","bg","linear-gradient(135deg,#92400e,#1c1917)","Lantern Light"]]}
+};
+Object.entries(SEASON_PACKS[3]).forEach(([pid,p]) => addItems(p.items, {pack:pid}));
 
 // free outfits and items for reaching a level
 const LEVEL_REWARDS = {2:["o-tee","outfit","👕","T-shirt"],3:["b-clover","badge","🍀","Lucky clover"],5:["o-coat","outfit","🧥","Coat"],
@@ -1657,7 +1757,7 @@ function renderShop(app){
       <p class="small-print">Odds per slot: ${ROT_ODDS.slice().reverse().map(([r,w]) => `${RARITY[r].label} ${w}%`).join(" · ")}</p>
     </div>
     <div class="card">
-      <div class="spread"><h3>❄️ Season Shop</h3><span class="tag">All ${esc(seasonMeta().name)} long</span></div>
+      <div class="spread"><h3>${seasonMeta().emoji} Season Shop</h3><span class="tag">All ${esc(seasonMeta().name)} long</span></div>
       <p class="small-print">Always here until the season ends, then it's replaced by next season's shop.</p>
       <div class="shopgrid">${seasonStock().map(card).join("")}</div>
     </div>`;
@@ -3159,9 +3259,9 @@ const SEASON2_FROSTBITE = [
 ];
 // which item pool each season draws from; seasons with no set here reuse the default pool
 SEASON2_FROSTBITE.unshift(...FROST_SKINS);
-const SEASON_SETS = {2: SEASON2_FROSTBITE};
+const SEASON_SETS = {2: SEASON2_FROSTBITE, 3: SEASON3_SUNKEN};
 // names/emojis shown for each season unless the admin page overrides them
-const SEASON_INFO = {1:{name:"Season 1", emoji:"🎟️"}, 2:{name:"Frostbite", emoji:"❄️"}};
+const SEASON_INFO = {1:{name:"Season 1", emoji:"🎟️"}, 2:{name:"Frostbite", emoji:"❄️"}, 3:{name:"Sunken Treasure", emoji:"🏴‍☠️"}};
 [SEASON_ITEM_DEFS, ...Object.values(SEASON_SETS)].forEach(set => set.forEach(([id,type,v,name,rarity,shine]) =>
   addItems([[id,type,v,name]], {rarity, price:RARITY[rarity].price, season:true, shine:!!shine})));
 
