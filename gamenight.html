@@ -723,6 +723,10 @@ function boostHtml(){
   const left = b.until ? Math.max(1, Math.round((b.until - Date.now()) / 60000)) : 0;
   return parts ? `<div class="announce boost" role="status">⚡ ${esc(b.name || "Boost")}: ${parts} from every game${left ? ` · ${left >= 120 ? Math.round(left/60) + " hours" : left + " min"} left` : ""}</div>` : "";
 }
+// what a giveaway contains, in words
+const giftParts = g => [g.gbux ? g.gbux + " Gbucks" : "", g.packs ? g.packs + " free pack" + (g.packs > 1 ? "s" : "") : "",
+  ...Object.entries(g.powers || {}).filter(([k, n]) => POWERS[k] && n > 0).map(([k, n]) => `${n} ${POWERS[k].icon} ${POWERS[k].name}`),
+  ...(g.items || []).filter(id => ITEMS[id]).map(id => ITEMS[id].name)].filter(Boolean);
 const curSale = () => { const x = DATA.settings && DATA.settings.sale; return x && liveUntil(x) ? x : null; };
 const gbuxBonus = () => (curSale() && +curSale().gbux) || 0;   // % extra Gbux on every bundle
 const shopSaleOff = () => (curSale() && +curSale().shop) || 0; // % off shop items only
@@ -1674,7 +1678,7 @@ function renderProfile(app){
   app.innerHTML = `
     <div class="spread"><button class="ghost small" id="back">← Hub</button><button class="ghost small" id="out">Log out</button></div>
     ${announceHtml()}${toast}
-    ${(() => { const g = curGift(); return g && !(a.gotGifts || {})[g.id] ? `<div class="card" style="border-color:var(--accent);display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span>🎁 <b>${esc(g.msg || "A gift from Gavin")}</b><br><small class="small-print">${[g.gbux ? g.gbux + " Gbucks" : "", g.packs ? g.packs + " free pack" + (g.packs > 1 ? "s" : "") : ""].filter(Boolean).join(" + ")}</small></span><button class="small" id="claimgift">Claim</button></div>` : ""; })()}
+    ${(() => { const g = curGift(); return g && !(a.gotGifts || {})[g.id] ? `<div class="card" style="border-color:var(--accent);display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span>🎁 <b>${esc(g.msg || "A gift from Gavin")}</b><br><small class="small-print">${esc(giftParts(g).join(" + "))}</small></span><button class="small" id="claimgift">Claim</button></div>` : ""; })()}
     <div class="card center">${avatarHtml(a.avatar,"lg")}<h2>${nameHtml(a)}</h2>
       <div class="stats" style="width:100%"><div><b>${seasonTier(a)}</b>Tier</div><div><b class="gb">${a.gbucks}</b>Gbucks</div><div><b>${a.wins.lizard + a.wins.tsunami + (a.wins.dash||0) + (a.wins.agents||0)}</b>Wins</div></div>
       <div style="width:100%"><div class="progress"><i style="width:${seasonTier(a)>=SEASON_TIERS?100:(((a.season.xp||0)%SEASON_XP_PER)/SEASON_XP_PER*100).toFixed(1)}%"></i></div>
@@ -1688,8 +1692,12 @@ function renderProfile(app){
   $("#topass").onclick = () => go("pass", {pass:{id:a.id}});
   const hm = $("#hideme"); if (hm) hm.onchange = () => { a.hidden = hm.checked || null; saveAccount(a); S.toasts = [a.hidden ? "Your account is hidden. Type your username or email to find it." : "Your account shows in the lists again."]; render(); };
   const gc = $("#claimgift"); if (gc) gc.onclick = () => { const g = curGift(); if (!g || (a.gotGifts || {})[g.id]) return;
-    a.gotGifts = Object.assign({}, a.gotGifts, {[g.id]: Date.now()}); a.gbucks += +g.gbux || 0; a.packs = (a.packs || 0) + (+g.packs || 0); saveAccount(a);
-    S.toasts = ["🎁 Claimed" + (g.gbux ? ` ${g.gbux} Gbucks` : "") + (g.gbux && g.packs ? " and" : "") + (g.packs ? ` ${g.packs} free pack${g.packs > 1 ? "s" : ""}` : "") + "!"]; render(); };
+    a.gotGifts = Object.assign({}, a.gotGifts, {[g.id]: Date.now()}); a.gbucks += +g.gbux || 0; a.packs = (a.packs || 0) + (+g.packs || 0);
+    Object.entries(g.powers || {}).forEach(([k, n]) => { if (POWERS[k]) a.power[k] = (a.power[k] || 0) + (+n || 0); });
+    let dupes = 0; (g.items || []).forEach(id => { if (!ITEMS[id]) return; if (a.items.includes(id)) dupes++; else a.items.push(id); });
+    if (dupes) a.gbucks += dupes * GB.double;   // already had it: same as a pack double
+    saveAccount(a);
+    S.toasts = ["🎁 Claimed " + giftParts(g).join(", ") + (dupes ? ` (+${dupes * GB.double} Gbucks for things you already had)` : "") + "!"]; render(); };
   const po = $("#pwopen"); if (po) po.onclick = () => { p.pw = true; p.pwErr = ""; render(); };
   const pcn = $("#pwcancel"); if (pcn) pcn.onclick = () => { p.pw = false; render(); };
   const al = $("#addlogin"); if (al) al.onclick = () => needFull(a, "addlogin");
@@ -3960,7 +3968,9 @@ function renderPass(app){
 /* ================= boot ================= */
 window.claude?.hot?.snapshot?.(() => ({S}));
 const start = () => { render(); initStore(); discordReturn(); };
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
+if (/[?&]catalog=1/.test(location.search)){
+  window.GN_CATALOG = {items:ITEMS, powers:POWERS, rarity:RARITY, slotDefault:SLOT_DEFAULT, seasonXpPer:SEASON_XP_PER, seasonTiers:SEASON_TIERS};
+} else window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
 
 /* ================= SECRET AGENTS: team word clues. Guessers share one screen, spymasters use their phones ================= */
 const AGENT_WORDS = ["Apple","Anchor","Arrow","Astronaut","Backpack","Balloon","Banana","Bandage","Battery","Beach","Bear","Bell","Blanket","Bridge","Broom","Bubble","Bucket","Butter",

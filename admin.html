@@ -7,56 +7,72 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #242424;
-      --border: #2e2e2e; --text: #f0f0f0; --muted: #888;
-      --accent: #7c6fff; --danger: #ff5555; --success: #50c878;
-      --warning: #ffb432; --radius: 10px;
+      --bg: #0b0d12; --surface: #141821; --surface2: #1c2230; --surface3: #232b3c;
+      --border: #263043; --text: #eef1f7; --muted: #8b95a8;
+      --accent: #8b7bff; --accent2: #39c6ff; --danger: #ff5d6c; --success: #3fd68b;
+      --warning: #ffb84d; --radius: 10px;
     }
-    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    #login-screen { width: 100%; max-width: 360px; }
-    #login-screen h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+      background-image: radial-gradient(1200px 500px at 85% -10%, rgba(139,123,255,.12), transparent), radial-gradient(900px 400px at -10% 110%, rgba(57,198,255,.08), transparent); background-attachment: fixed; }
+    body.in { display: block; padding: 0; }
+    #login-screen { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+    #login-screen h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
     #login-screen p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
-    #admin-screen { display: none; width: 100%; max-width: 640px; }
-    .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-    .header-row h1 { font-size: 20px; font-weight: 600; }
-    .logout-btn { font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; font-family: inherit; }
-    .logout-btn:hover { color: var(--danger); }
-    .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px; flex-wrap: wrap; }
-    .tab { flex: 1; padding: 8px 6px; border-radius: var(--radius); font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--muted); font-family: inherit; transition: all 0.15s; white-space: nowrap; }
-    .tab:hover { color: var(--text); }
-    .tab.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-    .tab-panel { display: none; }
+    #admin-screen { display: none; }
+    .shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+    .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: rgba(20,24,33,.85); backdrop-filter: blur(8px); border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+    .brand .logo { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .brand b { font-size: 15px; display: block; } .brand small { font-size: 11px; color: var(--muted); }
+    .navgroup { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 6px; }
+    .tabs { display: contents; }
+    .tab { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 500; cursor: pointer; border: 1px solid transparent; background: none; color: #c3cad8; font-family: inherit; transition: background .15s, color .15s; }
+    .tab .ic { width: 22px; text-align: center; font-size: 15px; }
+    .tab:hover { background: var(--surface2); color: var(--text); }
+    .tab.active { background: linear-gradient(90deg, rgba(139,123,255,.22), rgba(139,123,255,.06)); color: #fff; border-color: rgba(139,123,255,.35); }
+    .tab .count { margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 1px 7px; }
+    .side .spacer { flex: 1; }
+    .logout-btn { font-size: 12.5px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 9px; padding: 8px; cursor: pointer; font-family: inherit; margin-top: 12px; }
+    .logout-btn:hover { color: var(--danger); border-color: var(--danger); }
+    main { padding: 28px 32px 60px; max-width: 1040px; width: 100%; min-width: 0; }
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .page-sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .tab-panel { display: none; animation: fade .2s ease; }
     .tab-panel.active { display: block; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
-    .card h2 { font-size: 14px; font-weight: 500; margin-bottom: 16px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+    .grid2 > * { min-width: 0; }
+    .grid2 > .card { margin-bottom: 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 16px; }
+    .card h2 { font-size: 15px; font-weight: 650; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
     label:first-of-type { margin-top: 0; }
-    input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; font-size: 13px; color: var(--text); font-family: inherit; transition: border-color 0.15s; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    input::placeholder, textarea::placeholder { color: var(--muted); }
+    input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; font-size: 13px; color: var(--text); font-family: inherit; transition: border-color 0.15s, box-shadow .15s; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,123,255,.18); }
+    input::placeholder, textarea::placeholder { color: #5f6a80; }
     textarea { resize: vertical; min-height: 70px; }
     select option { background: var(--surface2); }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .btn-row { display: flex; gap: 10px; margin-top: 20px; }
-    .btn { flex: 1; padding: 10px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: inherit; transition: color 0.15s, border-color 0.15s; }
-    .btn:hover { color: var(--text); border-color: #444; }
-    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; flex: 2; }
-    .btn-primary:hover { opacity: 0.9; color: #fff; }
+    .btn-row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .btn { flex: 1; padding: 10px 12px; border-radius: var(--radius); font-size: 13px; font-weight: 550; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: #c3cad8; font-family: inherit; transition: all 0.15s; }
+    .btn:hover { color: var(--text); border-color: #3a4660; background: var(--surface3); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #6d5cff); color: #fff; border-color: transparent; flex: 2; }
+    .btn-primary:hover { filter: brightness(1.1); color: #fff; background: linear-gradient(135deg, var(--accent), #6d5cff); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-danger { background: none; border-color: var(--border); color: var(--muted); }
-    .btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+    .btn-danger:hover { border-color: var(--danger); color: var(--danger); background: rgba(255,93,108,.08); }
     .status { font-size: 13px; padding: 10px 14px; border-radius: var(--radius); margin-top: 14px; display: none; line-height: 1.5; }
-    .status.success { background: rgba(80,200,120,0.1); color: var(--success); border: 1px solid rgba(80,200,120,0.2); display: block; }
-    .status.error { background: rgba(255,85,85,0.1); color: var(--danger); border: 1px solid rgba(255,85,85,0.2); display: block; }
-    .status.loading { background: rgba(124,111,255,0.1); color: var(--accent); border: 1px solid rgba(124,111,255,0.2); display: block; }
-    .token-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
-    .token-note a { color: var(--accent); }
+    .status.success { background: rgba(63,214,139,0.1); color: var(--success); border: 1px solid rgba(63,214,139,0.25); display: block; }
+    .status.error { background: rgba(255,93,108,0.1); color: var(--danger); border: 1px solid rgba(255,93,108,0.25); display: block; }
+    .status.loading { background: rgba(139,123,255,0.1); color: var(--accent); border: 1px solid rgba(139,123,255,0.25); display: block; }
+    .token-note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+    .token-note a { color: var(--accent2); }
     .token-row { display: flex; gap: 8px; }
     .token-row input { flex: 1; font-family: monospace; font-size: 12px; }
     .tag-preview { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-right: 6px; vertical-align: middle; }
-    .tag-new { background: rgba(124,111,255,0.2); color: var(--accent); }
-    .tag-fix { background: rgba(80,200,120,0.12); color: #50c878; }
-    .tag-update { background: rgba(255,180,50,0.12); color: #ffb432; }
+    .tag-new { background: rgba(139,123,255,0.2); color: var(--accent); }
+    .tag-fix { background: rgba(63,214,139,0.12); color: var(--success); }
+    .tag-update { background: rgba(255,184,77,0.12); color: var(--warning); }
     .preview-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-top: 14px; font-size: 13px; display: flex; gap: 16px; }
     .preview-date { color: var(--muted); font-size: 12px; min-width: 72px; padding-top: 2px; }
     .slug-preview { font-size: 11px; color: var(--muted); margin-top: 8px; font-family: monospace; background: var(--surface2); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); }
@@ -64,7 +80,6 @@
     .game-card-preview .icon { font-size: 28px; }
     .game-card-preview h3 { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
     .game-card-preview p { font-size: 12px; color: var(--muted); }
-    /* MANAGE LIST */
     .manage-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
     .manage-item:last-child { border-bottom: none; }
     .manage-item-icon { font-size: 22px; flex-shrink: 0; }
@@ -72,21 +87,64 @@
     .manage-item-info h3 { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
     .manage-item-info p { font-size: 12px; color: var(--muted); }
     .manage-item-btns { display: flex; gap: 6px; flex-shrink: 0; }
-    .mini-btn { padding: 5px 12px; font-size: 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; font-family: inherit; white-space: nowrap; }
-    .mini-btn:hover { color: var(--text); border-color: #444; }
+    .mini-btn { padding: 5px 12px; font-size: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: #c3cad8; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .mini-btn:hover { color: var(--text); border-color: #3a4660; }
     .mini-btn-danger:hover { color: var(--danger); border-color: var(--danger); }
     .mini-btn-accent { background: var(--accent); color: #fff; border-color: transparent; }
-    .mini-btn-accent:hover { opacity: 0.9; color: #fff; }
-    /* EDIT PANEL */
+    .mini-btn-accent:hover { filter: brightness(1.1); color: #fff; }
     .edit-panel { background: var(--surface2); border: 1px solid var(--accent); border-radius: 12px; padding: 20px; margin-top: 12px; }
     .edit-panel h3 { font-size: 13px; font-weight: 500; margin-bottom: 14px; color: var(--accent); }
-    /* CONFIRM MODAL */
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; }
     .modal-overlay.open { display: flex; }
-    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; max-width: 360px; width: 100%; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; max-width: 380px; width: 100%; }
     .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
     .modal p { font-size: 13px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
     .modal .btn-row { margin-top: 0; }
+    /* dashboard + players */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; overflow: hidden; }
+    .tile::after { content: ""; position: absolute; inset: auto -20px -30px auto; width: 80px; height: 80px; border-radius: 50%; background: var(--glow, rgba(139,123,255,.15)); filter: blur(10px); }
+    .tile .k { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .tile .v { font-size: 26px; font-weight: 750; margin-top: 4px; letter-spacing: -.02em; }
+    .tile .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .rank { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .rank:last-child { border-bottom: 0; }
+    .rank .n { width: 22px; color: var(--muted); font-weight: 600; }
+    .rank .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar { height: 8px; border-radius: 6px; background: var(--surface3); overflow: hidden; flex: 1; }
+    .bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: var(--surface3); color: #c3cad8; }
+    .pill.bad { background: rgba(255,93,108,.15); color: var(--danger); } .pill.good { background: rgba(63,214,139,.13); color: var(--success); } .pill.warn { background: rgba(255,184,77,.13); color: var(--warning); }
+    .prow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+    .prow:hover { background: var(--surface2); }
+    .prow.sel { background: var(--surface2); border-color: rgba(139,123,255,.4); }
+    .ava { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: #fff; flex: none; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    .ava.lg { width: 56px; height: 56px; border-radius: 14px; font-size: 22px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 6px 4px 10px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); }
+    .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 10px; }
+    .chip button:hover { color: var(--danger); }
+    .powgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+    .pow { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+    .pow .nm { flex: 1; } .pow b { min-width: 22px; text-align: center; }
+    .pow button { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface3); color: var(--text); cursor: pointer; font-size: 14px; }
+    .pow button:hover { border-color: var(--accent); }
+    .pow input { width: 56px; padding: 5px 6px; text-align: center; }
+    .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .inline > input, .inline > select { flex: 1 1 120px; min-width: 0; }
+    .inline .btn { flex: 0 0 auto; }
+    .sec { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+    .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+    .plgrid { grid-template-columns: 280px minmax(0, 1fr); }
+    @media (max-width: 1100px) { .plgrid { grid-template-columns: 1fr; } .plgrid > .card { position: static !important; } #pl-list { max-height: 240px !important; } }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      .side { position: sticky; z-index: 50; height: auto; flex-direction: row; overflow-x: auto; padding: 10px; gap: 6px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand, .navgroup, .side .spacer { display: none; }
+      .tab { width: auto; white-space: nowrap; flex: none; }
+      .logout-btn { margin: 0; flex: none; }
+      main { padding: 18px 14px 50px; }
+      .grid2, .two-col { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -116,24 +174,68 @@
 </div>
 
 <!-- ADMIN -->
-<div id="admin-screen">
-  <div class="header-row">
-    <h1>🎮 Gavin Games Admin</h1>
+<div id="admin-screen"><div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="logo">🎮</div><div><b>Gavin Games</b><small>Admin</small></div></div>
+    <div class="tabs">
+      <div class="navgroup">Game Night</div>
+      <button class="tab active" data-t="dash" onclick="switchTab('dash',this)"><span class="ic">📊</span>Dashboard</button>
+      <button class="tab" data-t="players" onclick="switchTab('players',this)"><span class="ic">🔎</span>Players</button>
+      <button class="tab" data-t="ggn" onclick="switchTab('ggn',this)"><span class="ic">🎉</span>Events &amp; giveaways</button>
+      <button class="tab" data-t="trades" onclick="switchTab('trades',this)"><span class="ic">🤝</span>Trades</button>
+      <button class="tab" data-t="gbux" onclick="switchTab('gbux',this)"><span class="ic">💎</span>Gbux &amp; gift cards<span class="count" id="req-count" style="display:none"></span></button>
+      <div class="navgroup">Website</div>
+      <button class="tab" data-t="updates" onclick="switchTab('updates',this)"><span class="ic">📋</span>Post update</button>
+      <button class="tab" data-t="addgame" onclick="switchTab('addgame',this)"><span class="ic">➕</span>Add game</button>
+      <button class="tab" data-t="managegames" onclick="switchTab('managegames',this)"><span class="ic">🕹️</span>Manage games</button>
+      <button class="tab" data-t="manageupdates" onclick="switchTab('manageupdates',this)"><span class="ic">✏️</span>Manage updates</button>
+      <button class="tab" data-t="token" onclick="switchTab('token',this)"><span class="ic">🔑</span>GitHub token</button>
+    </div>
+    <div class="spacer"></div>
     <button class="logout-btn" onclick="doLogout()">Log out</button>
+  </aside>
+  <main>
+
+  <!-- DASHBOARD -->
+  <div class="tab-panel active" id="tab-dash">
+    <div class="page-title">Dashboard</div><div class="page-sub">How Game Night is doing right now.</div>
+    <div class="tiles" id="dash-tiles"><div class="empty">Loading…</div></div>
+    <div class="card" id="dash-live" style="display:none"></div>
+    <div class="grid2">
+      <div class="card"><h2>🎮 Most played games</h2><div id="dash-games"></div></div>
+      <div class="card"><h2>🏆 Today's points</h2><div id="dash-today"></div></div>
+      <div class="card"><h2>💰 Richest players</h2><div id="dash-rich"></div></div>
+      <div class="card"><h2>🎟️ Highest tiers</h2><div id="dash-tiers"></div></div>
+      <div class="card"><h2>👕 Most owned items</h2><div id="dash-items"></div></div>
+      <div class="card"><h2>⚡ Power-ups in the wild</h2><div id="dash-pows"></div></div>
+    </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('updates',this)">📋 Post Update</button>
-    <button class="tab" onclick="switchTab('addgame',this)">➕ Add Game</button>
-    <button class="tab" onclick="switchTab('managegames',this)">🎮 Manage Games</button>
-    <button class="tab" onclick="switchTab('manageupdates',this)">✏️ Manage Updates</button>
-    <button class="tab" onclick="switchTab('token',this)">🔑 Token</button>
-    <button class="tab" onclick="switchTab('gbux',this)">💎 Gbux Requests</button>
-    <button class="tab" onclick="switchTab('ggn',this)">🎮 Game Night</button>
+  <!-- PLAYERS -->
+  <div class="tab-panel" id="tab-players">
+    <div class="page-title">Players</div><div class="page-sub">Look someone up, then fix their Gbux, power-ups, items, tier or name. You can also freeze them or make a password reset code.</div>
+    <div class="grid2 plgrid">
+      <div class="card" style="position:sticky;top:16px">
+        <input id="pl-q" placeholder="🔎 Search name, email or ID" oninput="drawPlayers()" autocomplete="off">
+        <div class="inline" style="margin-top:8px"><select id="pl-sort" onchange="drawPlayers()"><option value="name">A–Z</option><option value="gbux">Most Gbux</option><option value="tier">Highest tier</option><option value="new">Newest</option><option value="frozen">Frozen first</option></select></div>
+        <div id="pl-list" style="margin-top:10px;max-height:70vh;overflow-y:auto"><div class="empty">Loading…</div></div>
+      </div>
+      <div id="pl-detail"><div class="card"><div class="empty">Pick a player on the left.</div></div></div>
+    </div>
+  </div>
+
+  <!-- TRADES -->
+  <div class="tab-panel" id="tab-trades">
+    <div class="page-title">Trades</div><div class="page-sub">Every trade between players. Undo puts everything back, as long as both players still have the stuff they got.</div>
+    <div class="card">
+      <div class="inline"><input id="tr-q" placeholder="🔎 Filter by player" oninput="drawTrades()"><select id="tr-st" onchange="drawTrades()" style="max-width:180px"><option value="">All</option><option value="done">Done</option><option value="undone">Undone</option><option value="pending">Pending</option><option value="other">Declined / failed</option></select></div>
+      <div class="status" id="tr-status"></div>
+      <div id="tr-list" style="margin-top:10px"><div class="empty">Loading…</div></div>
+    </div>
   </div>
 
   <!-- POST UPDATE -->
-  <div class="tab-panel active" id="tab-updates">
+  <div class="tab-panel" id="tab-updates">
     <div class="card">
       <h2>Post a new update</h2>
       <label>Date</label>
@@ -248,6 +350,7 @@
   </div>
   <!-- GAME NIGHT CONTROLS -->
   <div class="tab-panel" id="tab-ggn">
+    <div class="page-title">Events &amp; giveaways</div><div class="page-sub">Banners, sales, boosts, giveaways and the Battle Pass season.</div>
     <div class="card">
       <h2>📣 Announcement banner</h2>
       <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Shows at the top of the Game Night hub, shop and profiles.</p>
@@ -300,16 +403,21 @@
     </div>
     <div class="card">
       <h2>🎁 Giveaway</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Every account gets a Claim button on their profile. Each account can claim it once.</p>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Pick what to give. <b>Start giveaway</b> puts a Claim button on every profile (each account claims once). <b>Give to everyone now</b> adds it to every account straight away. Items someone already has turn into 10 Gbux.</p>
       <label>Message</label><input id="gi-msg" maxlength="60" placeholder="Happy New Year!">
       <div class="two-col">
-        <div><label>Gbucks</label><input id="gi-gbux" type="number" min="0" max="5000" placeholder="100"></div>
+        <div><label>Gbucks</label><input id="gi-gbux" type="number" min="0" max="5000" placeholder="0"></div>
         <div><label>Free packs</label><input id="gi-packs" type="number" min="0" max="10" placeholder="0"></div>
       </div>
+      <label>Power-ups</label>
+      <div class="powgrid" id="gi-pows"><div class="empty">Loading power-ups…</div></div>
+      <label>Items</label>
+      <div class="inline"><select id="gi-item"><option value="">Loading items…</option></select><button class="btn" onclick="addGiftItem()">Add</button></div>
+      <div class="chips" id="gi-items" style="margin-top:8px"></div>
       <label>Can claim for</label>
       <select id="gi-for" onchange="toggleDate('gi')"><option value="24">1 day</option><option value="72">3 days</option><option value="168" selected>1 week</option><option value="custom">Pick a date…</option></select>
       <input type="datetime-local" id="gi-date" style="display:none;margin-top:8px" aria-label="Giveaway end date">
-      <div class="btn-row"><button class="btn btn-primary" onclick="setGift()">Start giveaway</button><button class="btn btn-danger" onclick="clearSetting('gift','gi-status')">End giveaway</button></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="setGift()">Start giveaway</button><button class="btn" onclick="giveAllNow()">⚡ Give to everyone now</button><button class="btn btn-danger" onclick="clearSetting('gift','gi-status')">End giveaway</button></div>
       <div class="status" id="gi-status"></div>
       <div class="token-note" id="gi-now"></div>
     </div>
@@ -327,15 +435,11 @@
       <div class="status" id="se-status"></div>
       <div class="token-note" id="se-now"></div>
     </div>
-    <div class="card">
-      <h2>🧊 Accounts: freeze &amp; password resets</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">A frozen account can't log in, play for points, shop, gift or trade until you unfreeze it. Players who forgot their password can get a reset email from the login screen. Reset code is the backup for anyone who can't get into their email; it works for one day.</p>
-      <div id="freeze-list"><div style="color:var(--muted);font-size:13px;">Loading...</div></div>
-    </div>
   </div>
 
   <!-- GBUX REQUESTS (Game Night store) -->
   <div class="tab-panel" id="tab-gbux">
+    <div class="page-title">Gbux &amp; gift cards</div><div class="page-sub">Approve Gbux purchases, give Gbux and make gift cards.</div>
     <div class="card">
       <h2>Pending Gbux purchases</h2>
       <p class="token-note" style="margin-top:-8px;margin-bottom:12px">From the Gbux Store in Game Night. Nothing was charged: approve once they've paid you, and the Gbux go straight to their account.</p>
@@ -379,7 +483,8 @@
       <div id="gbux-history"></div>
     </div>
   </div>
-</div>
+  </main>
+</div></div>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -393,12 +498,15 @@ function doLogin() {
   if (document.getElementById('password-input').value === PIN) {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('admin-screen').style.display = 'block';
+    document.body.classList.add('in');
     loadToken(); setDefaultDate(); updatePreview(); updateGamePreview();
+    loadGbux(); loadCatalog();
   } else { showStatus('login-status','Wrong PIN.','error'); }
 }
 function doLogout() {
-  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-screen').style.display = 'block';
   document.getElementById('admin-screen').style.display = 'none';
+  document.body.classList.remove('in');
   document.getElementById('password-input').value = '';
 }
 
@@ -410,8 +518,8 @@ function switchTab(name, btn) {
   btn.classList.add('active');
   if (name === 'managegames') loadManageGames();
   if (name === 'manageupdates') loadManageUpdates();
-  if (name === 'gbux') loadGbux();
-  if (name === 'ggn') loadGbux();
+  if (['gbux','ggn','dash','players','trades'].includes(name)) loadGbux();
+  window.scrollTo(0, 0);
 }
 
 // ── TOKEN ──
@@ -828,7 +936,7 @@ async function deleteUpdate(i) {
 // ── GBUX REQUESTS (Game Night lives under /ggn in this Firebase database) ──
 const GGN_CONFIG = {apiKey:"AIzaSyB37QAsv1bRN1sgibjm1Wt2NY2bqF0lDA8", authDomain:"gavingames-cra-7e129.firebaseapp.com",
   databaseURL:"https://gavingames-cra-7e129-default-rtdb.firebaseio.com", projectId:"gavingames-cra-7e129"};
-let ggnDb = null, ggnAccounts = {}, ggnReqs = {};
+let ggnDb = null, ggnAccounts = {}, ggnReqs = {}, ggnTrades = {}, ggnDaily = {};
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const gref = path => ggnDb.ref("ggn/" + path);
 function loadGbux(){
@@ -837,9 +945,11 @@ function loadGbux(){
     const app = firebase.apps.find(x => x.name === "ggn") || firebase.initializeApp(GGN_CONFIG, "ggn");
     ggnDb = app.database();
   } catch(e){ showStatus('gbux-status','✗ Could not connect: '+e.message,'error'); return; }
-  gref("accounts").on("value", s => { ggnAccounts = s.val() || {}; drawAcctSelect(); drawGbux(); drawFreeze(); });
-  gref("settings").on("value", s => { ggnSettings = s.val() || {}; drawSettings(); drawSeason(); });
-  gref("requests").on("value", s => { ggnReqs = s.val() || {}; drawGbux(); });
+  gref("accounts").on("value", s => { ggnAccounts = s.val() || {}; drawAcctSelect(); drawGbux(); drawPlayers(); drawPlayerDetail(); drawTrades(); drawDash(); });
+  gref("settings").on("value", s => { ggnSettings = s.val() || {}; drawSettings(); drawSeason(); drawDash(); });
+  gref("requests").on("value", s => { ggnReqs = s.val() || {}; drawGbux(); drawDash(); });
+  gref("trades").on("value", s => { ggnTrades = s.val() || {}; drawTrades(); drawPlayerDetail(); drawDash(); });
+  gref("daily/" + todayKey()).on("value", s => { ggnDaily = s.val() || {}; drawDash(); });
   gref("giftcards").on("value", s => { ggnGifts = s.val() || {}; drawGifts(); drawGbux(); });
 }
 // ── GIFT CARDS ──
@@ -916,7 +1026,8 @@ function drawSettings(){
   document.getElementById('an-now').textContent = isLive(an) ? `Showing now: "${an.text}" ${endsText(an)}` : "No banner showing.";
   const bo = ggnSettings.boost, gi = ggnSettings.gift;
   document.getElementById('bo-now').textContent = isLive(bo) ? `Running now: ${bo.name || "Boost"} (${bo.xp||1}x XP, ${bo.gb||1}x Gbucks), ${endsText(bo)}` : "No boost running.";
-  document.getElementById('gi-now').textContent = isLive(gi) ? `Giveaway on: "${gi.msg || "A gift from Gavin"}" (${gi.gbux||0} Gbucks, ${gi.packs||0} pack${gi.packs === 1 ? "" : "s"}), ${endsText(gi)}` : "No giveaway running.";
+  const claimed = isLive(gi) ? Object.values(ggnAccounts).filter(a => a.gotGifts && a.gotGifts[gi.id]).length : 0;
+  document.getElementById('gi-now').textContent = isLive(gi) ? `Giveaway on: "${gi.msg || "A gift from Gavin"}" (${giftWords(gi).join(", ") || "nothing"}), ${endsText(gi)} · claimed by ${claimed} of ${Object.keys(ggnAccounts).length}` : "No giveaway running.";
   document.getElementById('sale-now').textContent = isLive(sale) ? `Sale on: +${sale.gbux||0}% Gbux, ${sale.shop||0}% off items, ${sale.power||0}% off power-ups, ${endsText(sale)}` : "No sale running.";
 }
 // show the date box when "Pick a date…" is chosen
@@ -965,28 +1076,299 @@ async function setBoost(){
   try { await gref("settings/boost").set({name, xp, gb, until, at: Date.now()}); showStatus('bo-status','✓ Boost started.','success'); }
   catch(e){ showStatus('bo-status','✗ '+e.message,'error'); }
 }
-async function setGift(){
+// what the giveaway form adds up to
+let giItems = [];
+function readGiftForm(){
   const gbux = Math.max(0, Math.min(5000, Math.floor(+document.getElementById('gi-gbux').value || 0)));
   const packs = Math.max(0, Math.min(10, Math.floor(+document.getElementById('gi-packs').value || 0)));
-  if (!gbux && !packs) { showStatus('gi-status','Give some Gbucks, packs, or both.','error'); return; }
+  const powers = {}; document.querySelectorAll('[data-gipow]').forEach(i => { const n = Math.max(0, Math.min(20, Math.floor(+i.value || 0))); if (n) powers[i.dataset.gipow] = n; });
+  return {gbux, packs, powers, items: giItems.slice(), msg: document.getElementById('gi-msg').value.trim() || "A gift from Gavin"};
+}
+const giftEmpty = g => !g.gbux && !g.packs && !Object.keys(g.powers || {}).length && !(g.items || []).length;
+const giftWords = g => [g.gbux ? g.gbux.toLocaleString() + " Gbucks" : "", g.packs ? g.packs + " pack" + (g.packs > 1 ? "s" : "") : "",
+  ...Object.entries(g.powers || {}).map(([k, n]) => n + " " + powName(k)), ...(g.items || []).map(itemName)].filter(Boolean);
+function drawGiftForm(){
+  const pg = document.getElementById('gi-pows'); if (!pg) return;
+  const keep = {}; pg.querySelectorAll('[data-gipow]').forEach(i => keep[i.dataset.gipow] = i.value);
+  pg.innerHTML = powKeys().map(k => `<div class="pow"><span class="nm">${esc(powName(k))}</span><input type="number" min="0" max="20" placeholder="0" data-gipow="${k}" value="${esc(keep[k] || "")}"></div>`).join("");
+  const sel = document.getElementById('gi-item');
+  sel.innerHTML = `<option value="">${CAT ? "Pick an item…" : "Loading items…"}</option>` + itemOptions(id => !giItems.includes(id));
+  document.getElementById('gi-items').innerHTML = giItems.map(id => `<span class="chip">${esc(itemName(id))}<button title="Remove" onclick="giItems=giItems.filter(x=>x!=='${esc(id)}');drawGiftForm()">×</button></span>`).join("");
+}
+function addGiftItem(){ const v = document.getElementById('gi-item').value; if (v && !giItems.includes(v)) giItems.push(v); drawGiftForm(); }
+async function setGift(){
+  const g = readGiftForm();
+  if (giftEmpty(g)) { showStatus('gi-status','Add some Gbucks, packs, power-ups or items first.','error'); return; }
   let until; try { until = untilFrom('gi'); } catch(e){ showStatus('gi-status', e.message, 'error'); return; }
-  const msg = document.getElementById('gi-msg').value.trim() || "A gift from Gavin";
-  try { await gref("settings/gift").set({id: "g" + Date.now().toString(36), msg, gbux, packs, until, at: Date.now()}); showStatus('gi-status','✓ Giveaway started.','success'); }
+  try { await gref("settings/gift").set(clean({id: "g" + Date.now().toString(36), ...g, until, at: Date.now()})); showStatus('gi-status','✓ Giveaway started. Players claim it from their profile.','success'); }
   catch(e){ showStatus('gi-status','✗ '+e.message,'error'); }
+}
+// adds a gift's contents to one account (inside a transaction)
+function applyGift(a, g){
+  a.gbucks = (a.gbucks || 0) + (g.gbux || 0); a.packs = (a.packs || 0) + (g.packs || 0);
+  a.power = a.power || {}; Object.entries(g.powers || {}).forEach(([k, n]) => a.power[k] = (a.power[k] || 0) + n);
+  a.items = a.items || []; let dupes = 0; (g.items || []).forEach(id => { if (a.items.includes(id)) dupes++; else a.items.push(id); });
+  a.gbucks += dupes * 10;
+}
+async function giveAllNow(){
+  const g = readGiftForm(), ids = Object.keys(ggnAccounts);
+  if (giftEmpty(g)) { showStatus('gi-status','Add some Gbucks, packs, power-ups or items first.','error'); return; }
+  if (!confirm(`Give ${giftWords(g).join(", ")} to all ${ids.length} accounts right now?`)) return;
+  showStatus('gi-status', 'Giving…', 'loading');
+  let done = 0, failed = 0;
+  for (const id of ids){
+    try { const r = await editAcct(id, a => { applyGift(a, g); pushInbox(a, "🎁 " + g.msg + ": " + giftWords(g).join(", ")); }); r ? done++ : failed++; }
+    catch(e){ failed++; }
+  }
+  showStatus('gi-status', `✓ Gave it to ${done} account${done === 1 ? "" : "s"}.` + (failed ? ` ${failed} failed.` : ""), failed ? 'error' : 'success');
 }
 async function clearSetting(key, statusId){
   try { await gref("settings/" + key).remove(); showStatus(statusId, '✓ Removed.', 'success'); }
   catch(e){ showStatus(statusId,'✗ '+e.message,'error'); }
 }
-function drawFreeze(){
-  const list = Object.values(ggnAccounts).sort((a,b) => (a.name||"").localeCompare(b.name||""));
-  document.getElementById('freeze-list').innerHTML = list.length ? list.map(a => `
-    <div class="manage-item" style="font-size:13px;flex-wrap:wrap"><span style="flex:1">${a.frozen ? "🧊 " : ""}<b>${esc(a.name)}</b> <span style="color:var(--muted)">${a.logins ? esc(Object.entries(a.logins).map(([k, v]) => (k.startsWith("google_") ? "Google " : k.startsWith("discord_") ? "Discord " : String(v).includes("@") && !String(v).startsWith("@") ? "Email " : "Username ") + v).join(" · ")) : "(no login yet)"}</span> · Lv ${a.level||1} · ${(a.gbucks||0).toLocaleString()} G
-        ${a.resetCode && (a.resetExp||0) > Date.now() ? `<br>🔑 Reset code <b style="letter-spacing:1px">${esc(a.resetCode)}</b> <span style="color:var(--muted)">until ${new Date(a.resetExp).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"})}</span>` : ""}</span>
-      <button class="btn" style="flex:0;padding:6px 10px" onclick="makeResetCode('${esc(a.id)}')" title="For a player who forgot their password">Reset code</button>
-      <button class="btn ${a.frozen ? "" : "btn-danger"}" style="flex:0;padding:6px 10px" onclick="setFrozen('${esc(a.id)}', ${!a.frozen})">${a.frozen ? "Unfreeze" : "Freeze"}</button></div>`).join("")
-    : `<div style="color:var(--muted);font-size:13px;">No accounts.</div>`;
+// ── CATALOG: item + power-up names come from a hidden copy of the game (gamenight.html?catalog=1) ──
+let CAT = null, catLoading = null;
+const POW_FALLBACK = ["hint","radio","scare","letter","radar","call"];
+function loadCatalog(){
+  if (CAT || catLoading) return catLoading;
+  catLoading = new Promise(res => {
+    const f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'gamenight.html?catalog=1';
+    f.onload = () => { try { const c = f.contentWindow.GN_CATALOG; if (c) CAT = JSON.parse(JSON.stringify(c)); } catch(e){ console.warn('catalog', e); }
+      f.remove(); drawGiftForm(); drawPlayerDetail(); drawTrades(); drawDash(); res(CAT); };
+    document.body.appendChild(f);
+  });
+  return catLoading;
 }
+const itemName = id => CAT && CAT.items[id] ? CAT.items[id].name : id;
+const itemRarity = id => CAT && CAT.items[id] && CAT.rarity[CAT.items[id].rarity] ? CAT.rarity[CAT.items[id].rarity] : null;
+const powKeys = () => CAT ? Object.keys(CAT.powers) : POW_FALLBACK;
+const powName = k => CAT && CAT.powers[k] ? CAT.powers[k].icon + " " + CAT.powers[k].name : k;
+const TYPE_NAMES = {skin:"Characters", face:"Faces", outfit:"Outfits", hat:"Hats", badge:"Badges", bg:"Backgrounds", nametag:"Name colors"};
+function itemOptions(keep){
+  if (!CAT) return "";
+  const by = {}; Object.values(CAT.items).filter(i => keep(i.id)).forEach(i => (by[i.type] = by[i.type] || []).push(i));
+  return Object.entries(by).map(([t, list]) => `<optgroup label="${esc(TYPE_NAMES[t] || t)}">${list.sort((a,b) => a.name.localeCompare(b.name)).map(i => `<option value="${esc(i.id)}">${esc(i.name)}${i.rarity && CAT.rarity[i.rarity] ? " · " + esc(CAT.rarity[i.rarity].label) : ""}</option>`).join("")}</optgroup>`).join("");
+}
+const clean = o => JSON.parse(JSON.stringify(o));
+const todayKey = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const pushInbox = (a, text) => { a.inbox = (a.inbox || []).concat({text, at: Date.now()}).slice(-8); };
+const tierOf = a => { const sid = (ggnSettings.season && ggnSettings.season.id) || 1, per = (CAT && CAT.seasonXpPer) || 100, max = (CAT && CAT.seasonTiers) || 30;
+  return a.season && a.season.id === sid ? Math.min(max, Math.floor((a.season.xp || 0) / per)) : 0; };
+const loginWords = a => a.logins ? Object.entries(a.logins).map(([k, v]) => (k.startsWith("google_") ? "Google " : k.startsWith("discord_") ? "Discord " : String(v).includes("@") && !String(v).startsWith("@") ? "Email " : "Username ") + v) : [];
+const initials = n => String(n || "?").trim().slice(0, 1).toUpperCase();
+const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const avaHtml = (a, lg) => `<div class="ava${lg ? " lg" : ""}" style="background:linear-gradient(135deg,hsl(${hue(a.id)} 70% 55%),hsl(${(hue(a.id)+50)%360} 70% 45%))">${esc(initials(a.name))}</div>`;
+const when = t => t ? new Date(t).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : "";
+
+// changes one account on the server without overwriting anything newer; fn returns false to cancel
+async function editAcct(id, fn){
+  let cancelled = false;
+  const res = await gref("accounts/" + id).transaction(a => {
+    if (a === null) return a;
+    a.items = a.items || []; a.power = a.power || {}; a.avatar = a.avatar || {};
+    cancelled = fn(a) === false;
+    if (cancelled) return;
+    return a;
+  });
+  return res.committed && !cancelled ? res.snapshot.val() : null;
+}
+
+// ── PLAYERS ──
+let plSel = null;
+function drawPlayers(){
+  const box = document.getElementById('pl-list'); if (!box) return;
+  const q = (document.getElementById('pl-q').value || "").trim().toLowerCase(), sort = document.getElementById('pl-sort').value;
+  let list = Object.values(ggnAccounts).filter(a => !q || (a.name || "").toLowerCase().includes(q) || (a.id || "").toLowerCase().includes(q) || loginWords(a).join(" ").toLowerCase().includes(q) || (a.username || "").includes(q));
+  const by = {name:(a,b) => (a.name||"").localeCompare(b.name||""), gbux:(a,b) => (b.gbucks||0) - (a.gbucks||0), tier:(a,b) => tierOf(b) - tierOf(a), new:(a,b) => String(b.id).localeCompare(String(a.id)), frozen:(a,b) => (!!b.frozen - !!a.frozen) || (a.name||"").localeCompare(b.name||"")};
+  list.sort(by[sort] || by.name);
+  box.innerHTML = list.length ? list.slice(0, 200).map(a => `<div class="prow ${a.id === plSel ? "sel" : ""}" onclick="openPlayer('${esc(a.id)}')">${avaHtml(a)}
+      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)} ${a.frozen ? "🧊" : ""}${a.hidden ? "🕶️" : ""}</div>
+      <div style="font-size:11.5px;color:var(--muted)">Tier ${tierOf(a)} · ${(a.gbucks||0).toLocaleString()} G</div></div></div>`).join("")
+    : `<div class="empty">${Object.keys(ggnAccounts).length ? "Nobody matches." : "No accounts yet."}</div>`;
+}
+function openPlayer(id){ plSel = id; drawPlayers(); drawPlayerDetail(true); }
+function drawPlayerDetail(force){
+  const box = document.getElementById('pl-detail'); if (!box) return;
+  if (!force && box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; // don't wipe what you're typing
+  const a = plSel && ggnAccounts[plSel];
+  if (!a){ box.innerHTML = `<div class="card"><div class="empty">${plSel ? "That account was deleted." : "Pick a player on the left."}</div></div>`; return; }
+  const st = a.stats || {}, w = a.wins || {}, wins = (w.lizard||0) + (w.tsunami||0) + (w.dash||0) + (w.agents||0), items = a.items || [];
+  const trades = Object.entries(ggnTrades).filter(([, t]) => t.from === a.id || t.to === a.id).sort((x, y) => (y[1].doneAt || y[1].at || 0) - (x[1].doneAt || x[1].at || 0)).slice(0, 8);
+  box.innerHTML = `
+  <div class="card">
+    <div style="display:flex;gap:14px;align-items:center">${avaHtml(a, true)}
+      <div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700">${esc(a.name)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(a.id)}${a.created ? " · joined " + esc(a.created) : ""}${a.lastBonus ? " · last played " + esc(a.lastBonus) : ""}</div>
+        <div class="chips" style="margin-top:6px">${a.frozen ? `<span class="pill bad">🧊 Frozen</span>` : ""}${a.hidden ? `<span class="pill">🕶️ Hidden</span>` : ""}${a.pinLock ? `<span class="pill warn">🔒 PIN locked</span>` : ""}${loginWords(a).map(l => `<span class="pill">${esc(l)}</span>`).join("") || `<span class="pill warn">No login yet</span>`}</div></div></div>
+    <div class="tiles" style="margin:16px 0 0;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
+      <div class="tile"><div class="k">Gbucks</div><div class="v">${(a.gbucks||0).toLocaleString()}</div></div>
+      <div class="tile"><div class="k">Tier</div><div class="v">${tierOf(a)}</div>${a.season && a.season.prem ? `<div class="s">⭐ Premium</div>` : ""}</div>
+      <div class="tile"><div class="k">Wins</div><div class="v">${wins}</div><div class="s">${w.lizard||0}🦎 ${w.tsunami||0}🌊 ${w.dash||0}🎨 ${w.agents||0}🕵️</div></div>
+      <div class="tile"><div class="k">Games</div><div class="v">${st.games||0}</div></div>
+      <div class="tile"><div class="k">Items</div><div class="v">${items.length}</div></div>
+      <div class="tile"><div class="k">Spent</div><div class="v">${(st.spent||0).toLocaleString()}</div></div>
+    </div>
+    <div class="status" id="pl-status"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>💰 Gbucks</h2>
+      <div class="inline"><input type="number" id="pl-g" min="0" placeholder="Amount"><button class="btn" onclick="plGbux('add')">Add</button><button class="btn" onclick="plGbux('take')">Take</button><button class="btn" onclick="plGbux('set')">Set</button></div>
+      <div class="sec">Free packs</div>
+      <div class="pow"><span class="nm">🎁 Packs</span><button onclick="plCount('packs',-1)">−</button><b>${a.packs||0}</b><button onclick="plCount('packs',1)">+</button></div>
+      <div class="sec">Battle Pass tier</div>
+      <div class="inline"><input type="number" id="pl-tier" min="0" max="${(CAT && CAT.seasonTiers) || 30}" value="${tierOf(a)}"><button class="btn" onclick="plTier()">Set tier</button></div>
+    </div>
+    <div class="card"><h2>⚡ Power-ups</h2>
+      <div style="display:flex;flex-direction:column;gap:6px">${powKeys().map(k => `<div class="pow"><span class="nm">${esc(powName(k))}</span><button onclick="plPow('${k}',-1)">−</button><b>${(a.power||{})[k]||0}</b><button onclick="plPow('${k}',1)">+</button></div>`).join("")}</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>👕 Items <span class="pill">${items.length}</span></h2>
+    <div class="inline"><select id="pl-item">${CAT ? `<option value="">Give an item…</option>` + itemOptions(id => !items.includes(id)) : `<option value="">Loading items…</option>`}</select><button class="btn" onclick="plGiveItem()">Give</button></div>
+    <div class="chips" style="margin-top:10px">${items.length ? items.map(id => { const r = itemRarity(id); return `<span class="chip" ${r ? `style="border-color:${r.color}55"` : ""}>${esc(itemName(id))}<button title="Take away" onclick="plTakeItem('${esc(id)}')">×</button></span>`; }).join("") : `<span class="empty">No items.</span>`}</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>✏️ Name</h2>
+      <div class="inline"><input id="pl-name" maxlength="16" value="${esc(a.name)}"><button class="btn" onclick="plRename()">Rename</button></div>
+      <p class="token-note">For names that break the rules. They'll see the new name next time they play.</p></div>
+    <div class="card"><h2>🛡️ Account</h2>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn ${a.frozen ? "" : "btn-danger"}" onclick="setFrozen('${esc(a.id)}', ${!a.frozen})">${a.frozen ? "Unfreeze" : "🧊 Freeze"}</button>
+        <button class="btn" onclick="makeResetCode('${esc(a.id)}')">🔑 Reset code</button>
+        ${a.pinLock ? `<button class="btn" onclick="plUnlockPin()">🔓 Unlock PIN</button>` : ""}
+      </div>
+      ${a.resetCode && (a.resetExp||0) > Date.now() ? `<p class="token-note">Reset code <b style="letter-spacing:2px;color:var(--text);font-size:15px">${esc(a.resetCode)}</b> works until ${when(a.resetExp)}. They type it on "Forgot password?".</p>` : `<p class="token-note">Freeze stops them logging in, playing for points, shopping and trading. A reset code lets someone who forgot their password make a new one.</p>`}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>🤝 Recent trades</h2>${trades.length ? trades.map(([tid, t]) => tradeRow(tid, t)).join("") : `<div class="empty">No trades.</div>`}</div>`;
+}
+const plMsg = (m, type) => showStatus('pl-status', m, type || 'success');
+async function plDo(fn, okMsg){
+  try { const r = await editAcct(plSel, fn); if (r) plMsg(okMsg); else plMsg("Couldn't change that. It may not be allowed (like taking more than they have).", 'error'); drawPlayerDetail(true); }
+  catch(e){ plMsg('✗ ' + e.message, 'error'); }
+}
+function plGbux(mode){
+  const n = Math.floor(+document.getElementById('pl-g').value); if (!(n >= 0) || (mode !== 'set' && !n)) { plMsg('Type an amount.', 'error'); return; }
+  plDo(a => { if (mode === 'add') a.gbucks = (a.gbucks||0) + n; else if (mode === 'take') a.gbucks = Math.max(0, (a.gbucks||0) - n); else a.gbucks = n; },
+    mode === 'add' ? `✓ Added ${n.toLocaleString()} Gbucks.` : mode === 'take' ? `✓ Took ${n.toLocaleString()} Gbucks.` : `✓ Gbucks set to ${n.toLocaleString()}.`);
+}
+const plCount = (k, d) => plDo(a => { a[k] = Math.max(0, (a[k]||0) + d); }, d > 0 ? "✓ Added a pack." : "✓ Took a pack.");
+const plPow = (k, d) => plDo(a => { a.power[k] = Math.max(0, (a.power[k]||0) + d); }, `✓ ${d > 0 ? "Gave" : "Took"} ${powName(k)}.`);
+function plTier(){
+  const t = Math.max(0, Math.min((CAT && CAT.seasonTiers) || 30, Math.floor(+document.getElementById('pl-tier').value || 0)));
+  const sid = (ggnSettings.season && ggnSettings.season.id) || 1, per = (CAT && CAT.seasonXpPer) || 100;
+  plDo(a => { const keep = a.season && a.season.id === sid ? a.season : {}; a.season = {...keep, id: sid, xp: t * per}; a.level = t; }, `✓ Tier set to ${t}. They can claim the rewards in their Battle Pass.`);
+}
+function plGiveItem(){
+  const id = document.getElementById('pl-item').value; if (!id) { plMsg('Pick an item.', 'error'); return; }
+  plDo(a => { if (a.items.includes(id)) return false; a.items.push(id); pushInbox(a, "🎁 Gavin gave you " + itemName(id)); }, `✓ Gave ${itemName(id)}.`);
+}
+function plTakeItem(id){
+  if (!confirm(`Take ${itemName(id)} away from ${ggnAccounts[plSel].name}?`)) return;
+  plDo(a => { if (!dropItem(a, id)) return false; }, `✓ Took ${itemName(id)}.`);
+}
+function plRename(){
+  const n = document.getElementById('pl-name').value.trim();
+  if (!n) { plMsg('Type a name.', 'error'); return; }
+  if (Object.values(ggnAccounts).some(x => x.id !== plSel && (x.name || "").toLowerCase() === n.toLowerCase())) { plMsg('Someone already has that name.', 'error'); return; }
+  plDo(a => { a.name = n; }, `✓ Renamed to ${n}.`);
+}
+const plUnlockPin = () => plDo(a => { a.pinLock = null; a.pinMiss = null; }, "✓ Quick PIN unlocked.");
+// same as the game's dropItem: take the item away and put the default back in that avatar slot
+function dropItem(a, id){
+  const k = (a.items || []).indexOf(id); if (k < 0) return false;
+  a.items.splice(k, 1);
+  Object.keys(a.avatar || {}).forEach(slot => { if (a.avatar[slot] === id) a.avatar[slot] = (CAT && CAT.slotDefault[slot]) || ({face:"f-frog", bg:"bg-sky"})[slot] || null; });
+  return true;
+}
+
+// ── TRADES ──
+const sideWords = (ids, g) => [...(ids || []).map(itemName), +g ? (+g).toLocaleString() + " G" : ""].filter(Boolean).join(", ") || "nothing";
+const TRADE_PILL = {done:"good", undone:"warn", pending:"", declined:"bad", canceled:"bad", failed:"bad", working:"warn", undoing:"warn"};
+function tradeRow(tid, t){
+  return `<div class="manage-item" style="font-size:13px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px"><b>${esc(t.fromName || "?")}</b> gave <span style="color:var(--muted)">${esc(sideWords(t.give, t.gGive))}</span><br>
+      <b>${esc(t.toName || "?")}</b> gave <span style="color:var(--muted)">${esc(sideWords(t.want, t.gWant))}</span>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:2px">${when(t.doneAt || t.at)} · ${t.method === "live" ? "face to face" : "offer"}${t.undoneBy ? " · undone by " + (t.undoneBy === "admin" ? "you" : esc((ggnAccounts[t.undoneBy] || {}).name || "a player")) : ""}</div></div>
+    <span class="pill ${TRADE_PILL[t.status] || ""}">${esc(t.status || "?")}</span>
+    ${t.status === "done" ? `<button class="mini-btn mini-btn-danger" onclick="adminUndoTrade('${esc(tid)}')">↩️ Undo</button>` : ""}</div>`;
+}
+function drawTrades(){
+  const box = document.getElementById('tr-list'); if (!box) return;
+  const q = (document.getElementById('tr-q').value || "").trim().toLowerCase(), st = document.getElementById('tr-st').value;
+  const list = Object.entries(ggnTrades).filter(([, t]) => (!q || (t.fromName || "").toLowerCase().includes(q) || (t.toName || "").toLowerCase().includes(q))
+    && (!st || (st === "other" ? !["done","undone","pending"].includes(t.status) : t.status === st)))
+    .sort((x, y) => (y[1].doneAt || y[1].at || 0) - (x[1].doneAt || x[1].at || 0)).slice(0, 60);
+  box.innerHTML = list.length ? list.map(([tid, t]) => tradeRow(tid, t)).join("") : `<div class="empty">No trades${q || st ? " match" : " yet"}.</div>`;
+}
+// puts a finished trade back. Same checks as the game's undo, but with no time limit.
+async function adminUndoTrade(tid){
+  const t0 = ggnTrades[tid]; if (!t0 || t0.status !== "done") return;
+  if (!confirm(`Undo the trade between ${t0.fromName} and ${t0.toName}? Everything goes back to who had it before.`)) return;
+  const say = (m, type) => { ['tr-status','pl-status'].forEach(id => { if (document.getElementById(id)) showStatus(id, m, type); }); };
+  try {
+    const claim = await gref(`trades/${tid}`).transaction(t => { if (t === null) return t; if (t.status !== "done") return; return {...t, status:"undoing", workStart:Date.now()}; });
+    if (!claim.committed || !claim.snapshot.exists()) { say("That trade was already changed.", 'error'); return; }
+    const t = claim.snapshot.val();
+    // reversed: the "to" player's items go back to "from", and the other way round
+    const give = t.want || [], want = t.give || [], gg = Math.max(0, Math.floor(+t.gWant || 0)), gw = Math.max(0, Math.floor(+t.gGive || 0));
+    const note = "↩️ Gavin undid a trade, so everything went back";
+    const a1 = await editAcct(t.from, x => {
+      if (!give.every(id => x.items.includes(id)) || want.some(id => x.items.includes(id)) || (x.gbucks||0) < gg) return false;
+      give.forEach(id => dropItem(x, id)); want.forEach(id => x.items.push(id)); x.gbucks = (x.gbucks||0) + gw - gg; pushInbox(x, note); });
+    if (!a1){ await gref(`trades/${tid}/status`).set("done"); say(`Can't undo: ${t.fromName} doesn't have the traded stuff anymore.`, 'error'); return; }
+    const b1 = await editAcct(t.to, x => {
+      if (!want.every(id => x.items.includes(id)) || give.some(id => x.items.includes(id)) || (x.gbucks||0) < gw) return false;
+      want.forEach(id => dropItem(x, id)); give.forEach(id => x.items.push(id)); x.gbucks = (x.gbucks||0) + gg - gw; pushInbox(x, note); });
+    if (!b1){
+      await editAcct(t.from, x => { want.forEach(id => dropItem(x, id)); give.forEach(id => { if (!x.items.includes(id)) x.items.push(id); }); x.gbucks = (x.gbucks||0) + gg - gw; });
+      await gref(`trades/${tid}/status`).set("done"); say(`Can't undo: ${t.toName} doesn't have the traded stuff anymore. Nothing changed.`, 'error'); return;
+    }
+    await gref(`trades/${tid}`).update({status:"undone", undoneBy:"admin", undoneAt:Date.now()});
+    say(`✓ Undid the trade between ${t.fromName} and ${t.toName}.`, 'success');
+  } catch(e){ say('✗ ' + e.message, 'error'); }
+}
+
+// ── DASHBOARD ──
+function rankRows(rows, fmt){
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.length ? rows.map(([label, v], i) => `<div class="rank"><span class="n">${i + 1}</span><span class="grow">${label}</span><div class="bar" style="max-width:90px"><i style="width:${(v / max * 100).toFixed(0)}%"></i></div><b style="min-width:54px;text-align:right">${fmt ? fmt(v) : v.toLocaleString()}</b></div>`).join("") : `<div class="empty">Nothing yet.</div>`;
+}
+function drawDash(){
+  const tiles = document.getElementById('dash-tiles'); if (!tiles || !ggnDb) return;
+  const accts = Object.values(ggnAccounts), t = todayKey(), trades = Object.values(ggnTrades);
+  const sum = f => accts.reduce((s, a) => s + (+f(a) || 0), 0);
+  const playedToday = accts.filter(a => a.lastBonus === t).length;
+  const pend = allReqs().filter(r => r.status === "pending");
+  const rc = document.getElementById('req-count'); if (rc){ rc.textContent = pend.length; rc.style.display = pend.length ? "" : "none"; }
+  const tile = (k, v, s, glow) => `<div class="tile" style="--glow:${glow}"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  tiles.innerHTML = tile("Accounts", accts.length.toLocaleString(), accts.filter(a => a.created === t).length + " new today", "rgba(139,123,255,.25)")
+    + tile("Played today", playedToday.toLocaleString(), "got today's daily bonus", "rgba(57,198,255,.25)")
+    + tile("Games played", sum(a => (a.stats || {}).games).toLocaleString(), "all time", "rgba(63,214,139,.22)")
+    + tile("Gbucks out there", sum(a => a.gbucks).toLocaleString(), "spent so far: " + sum(a => (a.stats || {}).spent).toLocaleString(), "rgba(255,184,77,.22)")
+    + tile("Trades done", trades.filter(x => x.status === "done").length.toLocaleString(), trades.filter(x => x.status === "undone").length + " undone", "rgba(255,93,108,.2)")
+    + tile("Gbux requests", pend.length, pend.length ? `<a href="#" onclick="switchTab('gbux',document.querySelector('[data-t=gbux]'));return false" style="color:var(--accent2)">review →</a>` : "all handled", "rgba(139,123,255,.2)");
+  const live = [];
+  const s = ggnSettings;
+  if (isLive(s.announce)) live.push(`📣 "${esc(s.announce.text)}"`);
+  if (isLive(s.sale)) live.push(`🔥 Sale: ${s.sale.shop||0}% off items, ${s.sale.power||0}% off power-ups, +${s.sale.gbux||0}% Gbux`);
+  if (isLive(s.boost)) live.push(`⚡ ${esc(s.boost.name || "Boost")}: ${s.boost.xp||1}x XP, ${s.boost.gb||1}x Gbucks`);
+  if (isLive(s.gift)) live.push(`🎁 Giveaway: ${esc(giftWords(s.gift).join(", "))} · ${accts.filter(a => a.gotGifts && a.gotGifts[s.gift.id]).length} claimed`);
+  const lb = document.getElementById('dash-live');
+  lb.style.display = live.length ? "" : "none";
+  lb.innerHTML = `<h2>🟢 Live right now</h2>` + live.map(x => `<div class="rank"><span class="grow">${x}</span></div>`).join("") + `<div style="font-size:11.5px;margin-top:8px"><a href="#" onclick="switchTab('ggn',document.querySelector('[data-t=ggn]'));return false" style="color:var(--accent2)">Manage events →</a></div>`;
+  const gw = {lizard:"🦎 Lizard", tsunami:"🌊 Tsunami", dash:"🎨 Doodle", agents:"🕵️ Agents"};
+  document.getElementById('dash-games').innerHTML = rankRows(Object.entries(gw).map(([k, n]) => [n, sum(a => (a.wins || {})[k])]).sort((a, b) => b[1] - a[1]), v => v + " wins");
+  const dl = Object.entries(ggnDaily).map(([g, by]) => [gw[g] || g, Object.values(by || {}).reduce((x, y) => x + (+y || 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const topToday = Object.entries(ggnDaily).flatMap(([g, by]) => Object.entries(by || {})).reduce((m, [id, p]) => (m[id] = (m[id] || 0) + (+p || 0), m), {});
+  document.getElementById('dash-today').innerHTML = dl.length ? rankRows(dl, v => v + " pts") + `<div class="sec">Top players today</div>` + rankRows(Object.entries(topToday).filter(([id]) => ggnAccounts[id]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, p]) => [esc(ggnAccounts[id].name), p]), v => v + " pts") : `<div class="empty">No points yet today.</div>`;
+  const plink = a => `<a href="#" onclick="openPlayerFromDash('${esc(a.id)}');return false" style="color:var(--text);text-decoration:none">${esc(a.name)}</a>`;
+  document.getElementById('dash-rich').innerHTML = rankRows(accts.slice().sort((a, b) => (b.gbucks||0) - (a.gbucks||0)).slice(0, 6).map(a => [plink(a), a.gbucks || 0]), v => v.toLocaleString() + " G");
+  document.getElementById('dash-tiers').innerHTML = rankRows(accts.map(a => [a, tierOf(a)]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a, v]) => [plink(a), v]), v => "Tier " + v);
+  const own = {}; accts.forEach(a => (a.items || []).forEach(id => own[id] = (own[id] || 0) + 1));
+  document.getElementById('dash-items').innerHTML = rankRows(Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => [esc(itemName(id)), n]), v => v + " own");
+  document.getElementById('dash-pows').innerHTML = rankRows(powKeys().map(k => [esc(powName(k)), sum(a => (a.power || {})[k])]).sort((a, b) => b[1] - a[1]));
+}
+function openPlayerFromDash(id){ switchTab('players', document.querySelector('[data-t=players]')); openPlayer(id); }
 // a one-day code a player types on Game Night's "Forgot password?" screen to make a new password
 async function makeResetCode(id){
   const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let code = "";
