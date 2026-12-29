@@ -233,6 +233,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @keyframes ntshine{to{background-position:200% center}}
 @media (prefers-reduced-motion:reduce){.nt.shine{animation:none}}
 .announce{padding:10px 14px;border-radius:12px;background:var(--rare-bg);border:1px solid var(--accent);font-weight:600}
+.announce.boost{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;border:0}
 .announce.sale{background:linear-gradient(90deg,#b91c1c,#f59e0b);color:#fff;border:0}
 .tradebox{padding:10px;border:1px solid var(--line);border-radius:12px;margin-top:8px;font-size:.9rem;display:flex;flex-direction:column;gap:6px}
 .gbux em{position:absolute;top:-8px;font-style:normal;font-size:.7rem;font-weight:700;background:#f59e0b;color:#111;border-radius:999px;padding:2px 8px;white-space:nowrap}
@@ -711,7 +712,16 @@ function initStore(){
 const liveUntil = x => x && (!x.until || x.until > Date.now());
 function announceHtml(){
   const an = DATA.settings && DATA.settings.announce;
-  return an && an.text && liveUntil(an) ? `<div class="announce" role="status">📣 ${esc(an.text)}</div>` : "";
+  return (an && an.text && liveUntil(an) ? `<div class="announce" role="status">📣 ${esc(an.text)}</div>` : "") + boostHtml();
+}
+const curBoost = () => { const x = DATA.settings && DATA.settings.boost; return x && liveUntil(x) ? x : null; };
+const xpBoost = () => Math.max(1, +(curBoost() || {}).xp || 1), gbBoost = () => Math.max(1, +(curBoost() || {}).gb || 1);
+const curGift = () => { const x = DATA.settings && DATA.settings.gift; return x && x.id && liveUntil(x) ? x : null; };
+function boostHtml(){
+  const b = curBoost(); if (!b) return "";
+  const parts = [xpBoost() > 1 ? `${xpBoost()}x XP` : "", gbBoost() > 1 ? `${gbBoost()}x Gbucks` : ""].filter(Boolean).join(" + ");
+  const left = b.until ? Math.max(1, Math.round((b.until - Date.now()) / 60000)) : 0;
+  return parts ? `<div class="announce boost" role="status">⚡ ${esc(b.name || "Boost")}: ${parts} from every game${left ? ` · ${left >= 120 ? Math.round(left/60) + " hours" : left + " min"} left` : ""}</div>` : "";
 }
 const curSale = () => { const x = DATA.settings && DATA.settings.sale; return x && liveUntil(x) ? x : null; };
 const gbuxBonus = () => (curSale() && +curSale().gbux) || 0;   // % extra Gbux on every bundle
@@ -763,6 +773,30 @@ function rerenderIfCalm(){ if (calmViews.includes(S.view)) render(); }
 
 function go(view, extra){ Object.assign(S, extra||{}); S.view = view; render(); window.scrollTo(0,0); }
 
+/* ================= hidden accounts: left out of every account list unless this device remembers them ================= */
+const listedAccounts = () => Object.values(DATA.accounts).filter(a => !a.hidden || isRememberedHere(a) || S.reveal === a.id);
+const hiddenCount = () => Object.values(DATA.accounts).filter(a => a.hidden && !isRememberedHere(a)).length;
+function findHiddenHtml(){
+  return hiddenCount() ? `<form class="findacct" style="display:flex;gap:8px;margin-top:10px"><input type="text" class="findq" aria-label="Find a hidden account" placeholder="🕶️ Hidden account? Type your username or email" autocapitalize="none" spellcheck="false"><button class="small ghost" type="submit">Find</button></form><p class="minus findmsg" style="display:none"></p>` : "";
+}
+async function findHidden(q){
+  q = String(q || "").trim().toLowerCase(); if (!q) return null;
+  const hidden = Object.values(DATA.accounts).filter(a => a.hidden);
+  if (q.includes("@")){ const k = await hashPw(q, "gn-find"); return hidden.find(a => a.emailKey === k) || hidden.find(a => knownEmail(a.id) === q) || null; }
+  return hidden.find(a => a.username === normUser(q) || a.name.toLowerCase() === q) || null;
+}
+function bindFind(app){
+  app.querySelectorAll(".findacct").forEach(f => f.onsubmit = async ev => {
+    ev.preventDefault();
+    const a = await findHidden(f.querySelector(".findq").value), msg = f.nextElementSibling;
+    if (!a){ msg.textContent = "No hidden account matches that. Check the spelling."; msg.style.display = ""; return; }
+    S.reveal = a.id; render();
+    const b = document.querySelector(`[data-acct="${a.id}"]`); S.reveal = null;
+    if (b) b.click(); else render();
+  });
+}
+const findKey = email => hashPw(String(email).toLowerCase(), "gn-find");
+
 function render(){
   stopTimer();
   const app = $("#app");
@@ -770,12 +804,14 @@ function render(){
   const views = {home:renderHome, leaderboard:renderLeaderboard, pickAccount:renderPickAccount, create:renderCreate, quiz:renderQuiz, login:renderLogin, setup:renderSetup, pin:renderPinLogin, pinset:renderPinSet, delacct:renderDeleteAccount,
     profile:renderProfile, shop:renderShop, lobby:renderLobby, online:renderOnline, liz:renderLizard, tsu:renderTsunami, dash:renderDash, pass:renderPass};
   (views[S.view] || renderHome)(app);
+  bindFind(app);
 }
 
 /* ================= rewards ================= */
 function reward(acctId, {xp=0, gb=0}){
   const a = DATA.accounts[acctId]; if (!a) return [];
   const notes = [];
+  xp = Math.round(xp * xpBoost()); gb = Math.round(gb * gbBoost());
   a.gbucks += gb;
   if (a.lastBonus !== today()){ a.lastBonus = today(); a.gbucks += GB.daily; notes.push(`${a.name}: daily bonus +${GB.daily} Gbucks`); }
   // the Battle Pass is the leveling system: XP climbs tiers, tiers hand out the rewards
@@ -851,7 +887,7 @@ const owns = (a, id) => ITEMS[id] && (ITEMS[id].free || a.items.includes(id));
 /* ================= home ================= */
 function renderHome(app){
   S.game = null; app.className = "stage";
-  const accts = Object.values(DATA.accounts);
+  const accts = listedAccounts();
   app.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:6px">
       <div class="eyebrow">Pass-and-play · one device</div>
@@ -868,7 +904,7 @@ function renderHome(app){
     <div class="card">
       <div class="spread"><h3>Accounts</h3><span class="row"><button class="small ghost" id="login">Log in</button><button class="small" id="new">+ New account</button></span></div>
       ${accts.length ? `<div class="acct-grid">${accts.map(a => `<button data-acct="${a.id}">${avatarHtml(a.avatar,"md")}<span>${nameHtml(a)}</span><small>${a.frozen ? "🧊 Frozen" : "Tier " + seasonTier(a)}</small></button>`).join("")}</div>`
-        : `<p class="small-print">No accounts yet. Make one to start earning XP and Gbucks. Guests can still play without one.</p>`}
+        : `<p class="small-print">No accounts yet. Make one to start earning XP and Gbucks. Guests can still play without one.</p>`}${findHiddenHtml()}
     </div>
     <button class="big" id="pass" style="background:linear-gradient(135deg,#7c3aed,#db2777,#f59e0b);color:#fff">🎟️ Battle Pass <span style="font-weight:400">· ${esc(seasonMeta().name)}${passEndsShort(seasonMeta()) ? " · " + esc(passEndsShort(seasonMeta())) : ""}</span></button>
     <button class="big" id="shop">🛒 Item Shop <span style="font-weight:400">· ${shopRefreshText()}</span></button>
@@ -1050,7 +1086,7 @@ function afterLogin(a, then){
   else if (then.view === "pass") go("pass", {pass:{id:a.id}});
   else if (then.view === "livetrade") go("profile", {profile:{id:then.back, tab:"trade", sub:"live"}});
   else if (then.view === "online"){ const o = O(); o.acct = a.id; o.guest = null; o.step = "menu"; go("online"); }
-  else go("profile", {profile:{id:a.id, tab:"avatar"}});
+  else go("profile", {profile:{id:a.id, tab:then.tab || "avatar"}});
 }
 function renderQuiz(app){
   const q = S.quiz, a = DATA.accounts[q.id];
@@ -1275,9 +1311,9 @@ async function postLogin(a, then, remember, create){
 function doSensitive(a, what){
   if (what === "pin") go("pinset", {pinset:{id:a.id, then:{view:"profile"}, change:true, first:null, err:""}});
   else if (what === "delete") go("delacct", {delacct:{id:a.id}});
-  else if (what === "remember") rememberDevice(a).then(() => { saveAccount(a); S.toasts = ["This device will remember you. Next time just type your quick PIN."]; go("profile", {profile:{id:a.id, tab:"avatar"}}); });
+  else if (what === "remember") rememberDevice(a).then(() => { saveAccount(a); S.toasts = ["This device will remember you. Next time just type your quick PIN."]; go("profile", {profile:{id:a.id, tab:"settings"}}); });
 }
-function needFull(a, what){ if (recentFull(a.id)) doSensitive(a, what); else go("login", {login:{id:a.id, then:{view:"profile"}, confirm:what, err:""}}); }
+function needFull(a, what){ if (recentFull(a.id)) doSensitive(a, what); else go("login", {login:{id:a.id, then:{view:"profile", tab:"settings"}, confirm:what, err:""}}); }
 
 function linkLogin(a, key, label){
   a.logins = Object.assign({}, a.logins, {[key]: label});
@@ -1350,7 +1386,7 @@ function renderPinSet(app){
       ${P.err ? `<p class="minus">${esc(P.err)}</p>` : ""}
       ${P.change ? `<button class="ghost small" id="cancel">Cancel</button>` : ""}
     </div>`;
-  const c = $("#cancel"); if (c) c.onclick = () => go("profile", {profile:{id:a.id, tab:"avatar"}});
+  const c = $("#cancel"); if (c) c.onclick = () => go("profile", {profile:{id:a.id, tab:"settings"}});
   bindPin("np", async v => {
     if (!again){
       if (/^(\d)\1{3}$/.test(v) || "0123456789".includes(v) || "9876543210".includes(v)){ P.err = "That one's too easy to guess. Try another."; render(); return; }
@@ -1359,7 +1395,7 @@ function renderPinSet(app){
     if (v !== P.first){ P.first = null; P.err = "Those didn't match. Start over."; render(); return; }
     const s = randHex(8); a.qpin = {s, h: await hashPw(v, s)};
     saveAccount(a);
-    if (P.change){ S.toasts = ["Quick PIN changed."]; go("profile", {profile:{id:a.id, tab:"avatar"}}); return; }
+    if (P.change){ S.toasts = ["Quick PIN changed."]; go("profile", {profile:{id:a.id, tab:"settings"}}); return; }
     if (P.create){ welcomeNew(a, P.create); return; }
     S.toasts = (S.toasts || []).concat(["Quick PIN saved."]);
     afterLogin(a, P.then || {view:"profile"});
@@ -1377,7 +1413,7 @@ function renderDeleteAccount(app){
       <button class="ghost" id="cancel">Keep my account</button>
     </div>`;
   $("#dn").oninput = () => { $("#del").disabled = $("#dn").value.trim() !== a.name; };
-  $("#cancel").onclick = () => go("profile", {profile:{id:a.id, tab:"avatar"}});
+  $("#cancel").onclick = () => go("profile", {profile:{id:a.id, tab:"settings"}});
   $("#del").onclick = async () => {
     // the Firebase login can only be deleted right after it was used; Discord-only accounts just lose their link
     try { const u = fauth && fauth.currentUser; if (u && Object.keys(a.logins || {}).some(k => k.endsWith("_" + u.uid))) await u.delete(); } catch(e){}
@@ -1444,7 +1480,7 @@ function renderLogin(app){
     ${remBox}
     ${order.map(block).join("")}
     ${a ? "" : `<p class="small-print">New here? <button class="ghost small" id="new">Make an account</button></p>`}`;
-  $("#back").onclick = () => L.confirm ? go("profile", {profile:{id:a.id, tab:"avatar"}}) : go(L.then && L.then.view === "lobby" ? "pickAccount" : L.then && L.then.view === "online" ? "online" : "home");
+  $("#back").onclick = () => L.confirm ? go("profile", {profile:{id:a.id, tab:"settings"}}) : go(L.then && L.then.view === "lobby" ? "pickAccount" : L.then && L.then.view === "online" ? "online" : "home");
   const rb = $("#rem"); if (rb) rb.onchange = () => { L.remember = rb.checked; };
   const nb = $("#new"); if (nb) nb.onclick = () => go("create", {create:{step:"name", name:"", face:"f-frog", bg:"bg-sky", then:"home"}});
   bindSocial(app, L, () => ({kind:"login", id:L.id, then:L.then, confirm:L.confirm || null, remember:L.remember !== false}));
@@ -1460,7 +1496,7 @@ function renderLogin(app){
       L.busy = true; render();
       try {
         const r = await checkPassword(who, pw, L.id);
-        if (who.includes("@")) rememberEmail(r.a.id, who.toLowerCase());
+        if (who.includes("@")){ rememberEmail(r.a.id, who.toLowerCase()); r.a.emailKey = await findKey(who); }
         await finishAuth({key:r.key}, {kind:"login", id:r.a.id, then:L.then, confirm:L.confirm || null, remember:L.remember !== false}, "password");
       } catch(e){ L.err = authMsg(e); L.busy = false; render(); }
     };
@@ -1522,7 +1558,7 @@ function renderSetup(app){
       ${["google","discord"].filter(m => !has.includes(m)).map(m => methodBtn(m, dis)).join("")}</div>` : ""}
     ${has.length ? `<p class="small-print">Already linked: ${has.map(m => m === "password" ? "email " + esc(loginLabel(a, "password")) : m === "google" ? "Google" : "Discord").join(", ")}</p>` : ""}`;
   $("#back").onclick = () => {
-    if (T.add) go("profile", {profile:{id:a.id, tab:"avatar"}});
+    if (T.add) go("profile", {profile:{id:a.id, tab:"settings"}});
     else if (T.create) go("create", {create:Object.assign(T.create, {step:"avatar"})});
     else go("home");
   };
@@ -1542,7 +1578,7 @@ function renderSetup(app){
       const acct = a || newAccount(T.create.name, T.create.face, T.create.bg, {}, null);
       const key = await makePasswordLogin(acct, p1, email);
       linkLogin(acct, key, maskEmail(email));
-      rememberEmail(acct.id, email);
+      rememberEmail(acct.id, email); acct.emailKey = await findKey(email);
       rememberMethod(acct.id, "password");
       if (!T.create) S.toasts = [T.reset ? "New login saved." : T.add ? "Email and password added." : "You're all set! Log in with your email and password from now on."];
       await postLogin(acct, T.then || {view:"profile"}, !T.add && T.remember !== false, T.create);
@@ -1574,7 +1610,15 @@ function renderProfile(app){
       return `<label>${label}</label><div class="items">${none}${list.map(i => `<button class="item" data-eq="${type}:${i.id}" aria-pressed="${a.avatar[type]===i.id}">${swatch(i)}${esc(i.name)}</button>`).join("")}</div>`;
     };
     body = `<div class="card">${slot("skin","Character")}${slot("face","Face")}${slot("outfit","Outfit")}${slot("hat","Hat")}${slot("badge","Badge")}${slot("bg","Background")}${slot("nametag","Name color")}
-      <p class="small-print">Most outfits and items are in the Item Shop. Some unlock for free when you level up, and packs have more.</p></div>
+      <p class="small-print">Most outfits and items are in the Item Shop. Some unlock for free when you level up, and packs have more.</p></div>`;
+  }
+  if (p.tab === "settings"){
+    body = `<div class="card"><h3>🕶️ Privacy</h3>
+        <label style="display:flex;flex-direction:row;gap:12px;align-items:flex-start;cursor:pointer;margin:0"><input type="checkbox" id="hideme" ${a.hidden ? "checked" : ""} style="width:20px;height:20px;flex:none;margin:2px 0 0">
+          <span><b>Hide my account</b><br><small class="small-print">Your account won't show up in the account lists. To pick it, you type your username or email first. Devices that remember you still show it.</small></span></label>
+        ${a.hidden && !a.emailKey && !a.username ? `<p class="small-print">⚠️ Log in once with your email and password so the search can find you by email. Until then, type your player name.</p>` : ""}
+      </div>
+      
       <div class="card"><h3>Login</h3>
         <div class="log">${methodsOf(a).map(m => `<div><span>${m === "password" ? (loginLabel(a, m).includes("@") ? "🔑 Email" : "🔑 Username") : m === "google" ? "Google" : "Discord"}</span><b>${esc(loginLabel(a, m))}</b></div>`).join("")}</div>
         ${p.pw ? `<form id="pwchange" style="display:flex;flex-direction:column;gap:8px">
@@ -1618,6 +1662,7 @@ function renderProfile(app){
   app.innerHTML = `
     <div class="spread"><button class="ghost small" id="back">← Hub</button><button class="ghost small" id="out">Log out</button></div>
     ${announceHtml()}${toast}
+    ${(() => { const g = curGift(); return g && !(a.gotGifts || {})[g.id] ? `<div class="card" style="border-color:var(--accent);display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span>🎁 <b>${esc(g.msg || "A gift from Gavin")}</b><br><small class="small-print">${[g.gbux ? g.gbux + " Gbucks" : "", g.packs ? g.packs + " free pack" + (g.packs > 1 ? "s" : "") : ""].filter(Boolean).join(" + ")}</small></span><button class="small" id="claimgift">Claim</button></div>` : ""; })()}
     <div class="card center">${avatarHtml(a.avatar,"lg")}<h2>${nameHtml(a)}</h2>
       <div class="stats" style="width:100%"><div><b>${seasonTier(a)}</b>Tier</div><div><b class="gb">${a.gbucks}</b>Gbucks</div><div><b>${a.wins.lizard + a.wins.tsunami + (a.wins.dash||0) + (a.wins.agents||0)}</b>Wins</div></div>
       <div style="width:100%"><div class="progress"><i style="width:${seasonTier(a)>=SEASON_TIERS?100:(((a.season.xp||0)%SEASON_XP_PER)/SEASON_XP_PER*100).toFixed(1)}%"></i></div>
@@ -1625,10 +1670,14 @@ function renderProfile(app){
     </div>
     <button class="big" id="topass" style="background:linear-gradient(135deg,#7c3aed,#db2777,#f59e0b);color:#fff">🎟️ Battle Pass · Tier ${seasonTier(a)}</button>
     <button class="big" id="toshop">🛒 Item Shop</button>
-    <div class="tabs">${[["avatar","Avatar"],["packs","Packs"+(a.packs?" ("+a.packs+")":"")],["achievements","🏆 Awards"],["trade","💝 Trade"]].map(([k,t]) => `<button class="small" data-tab="${k}" aria-pressed="${p.tab===k}">${t}</button>`).join("")}</div>
+    <div class="tabs">${[["avatar","Avatar"],["packs","Packs"+(a.packs?" ("+a.packs+")":"")],["achievements","🏆 Awards"],["trade","💝 Trade"],["settings","⚙️ Settings"]].map(([k,t]) => `<button class="small" data-tab="${k}" aria-pressed="${p.tab===k}">${t}</button>`).join("")}</div>
     ${body}`;
   $("#toshop").onclick = () => go("shop", {shop:{id:a.id, sel:null}});
   $("#topass").onclick = () => go("pass", {pass:{id:a.id}});
+  const hm = $("#hideme"); if (hm) hm.onchange = () => { a.hidden = hm.checked || null; saveAccount(a); S.toasts = [a.hidden ? "Your account is hidden. Type your username or email to find it." : "Your account shows in the lists again."]; render(); };
+  const gc = $("#claimgift"); if (gc) gc.onclick = () => { const g = curGift(); if (!g || (a.gotGifts || {})[g.id]) return;
+    a.gotGifts = Object.assign({}, a.gotGifts, {[g.id]: Date.now()}); a.gbucks += +g.gbux || 0; a.packs = (a.packs || 0) + (+g.packs || 0); saveAccount(a);
+    S.toasts = ["🎁 Claimed" + (g.gbux ? ` ${g.gbux} Gbucks` : "") + (g.gbux && g.packs ? " and" : "") + (g.packs ? ` ${g.packs} free pack${g.packs > 1 ? "s" : ""}` : "") + "!"]; render(); };
   const po = $("#pwopen"); if (po) po.onclick = () => { p.pw = true; p.pwErr = ""; render(); };
   const pcn = $("#pwcancel"); if (pcn) pcn.onclick = () => { p.pw = false; render(); };
   const al = $("#addlogin"); if (al) al.onclick = () => go("setup", {setup:{id:a.id, add:true, then:{view:"profile"}, err:""}});
@@ -2172,12 +2221,12 @@ function renderShop(app){
   const sh = S.shop || (S.shop = {id:null, sel:null});
   const a = sh.id && DATA.accounts[sh.id];
   if (!a){
-    const accts = Object.values(DATA.accounts);
+    const accts = listedAccounts();
     app.innerHTML = `
       <div class="spread"><h2>🛒 Item Shop</h2><button class="ghost small" id="back">Back</button></div>
       <div class="card"><h3>Who's shopping?</h3>
         ${accts.length ? `<div class="acct-grid">${accts.map(x => `<button data-acct="${x.id}">${avatarHtml(x.avatar,"md")}<span>${esc(x.name)}</span><small class="gb">${x.gbucks} G</small></button>`).join("")}</div>`
-          : `<p class="small-print">Make an account first.</p>`}</div>`;
+          : `<p class="small-print">Make an account first.</p>`}${findHiddenHtml()}</div>`;
     $("#back").onclick = () => go("home");
     app.querySelectorAll("[data-acct]").forEach(b => b.onclick = () => {
       const id = b.dataset.acct;
@@ -2270,13 +2319,13 @@ function addPlayer(pl){ const l = L(); if (pl.acct && l.players.some(x => x.acct
 
 function renderPickAccount(app){
   const l = L(), taken = l.players.filter(p => p.acct).map(p => p.acct);
-  const accts = Object.values(DATA.accounts).filter(a => !taken.includes(a.id));
+  const accts = listedAccounts().filter(a => !taken.includes(a.id));
   app.innerHTML = `
     <div class="spread"><h2>Add a player</h2><button class="ghost small" id="back">Back</button></div>
     <div class="card">
       <h3>Log in</h3>
       ${accts.length ? `<div class="acct-grid">${accts.map(a => `<button data-acct="${a.id}">${avatarHtml(a.avatar,"md")}<span>${nameHtml(a)}</span><small>${a.frozen ? "🧊 Frozen" : "Tier " + seasonTier(a)}</small></button>`).join("")}</div>`
-        : `<p class="small-print">Every account is already in this game.</p>`}
+        : `<p class="small-print">Every account is already in this game.</p>`}${findHiddenHtml()}
       <button class="ghost" id="new">+ Make a new account</button>
     </div>
     <div class="card">
@@ -3027,12 +3076,12 @@ function renderOnline(app){
   return ROOM.game === "lizard" ? renderLizOnline(app) : ROOM.game === "dash" ? renderDashOnline(app) : ROOM.game === "agents" ? renderAgentsOnline(app) : renderTsuOnline(app);
 }
 function renderOnlineWho(app){
-  const accts = Object.values(DATA.accounts);
+  const accts = listedAccounts();
   app.innerHTML = `
     <div class="spread"><h2>🌐 Play online</h2><button class="ghost small" id="back">← Hub</button></div>
     <p class="small-print">Everyone plays on their own computer or phone. First, who's playing on this device?</p>
     <div class="card"><h3>Log in</h3>
-      ${accts.length ? `<div class="acct-grid">${accts.map(a => `<button data-acct="${a.id}">${avatarHtml(a.avatar,"md")}<span>${nameHtml(a)}</span><small>${a.frozen ? "🧊 Frozen" : "Tier " + seasonTier(a)}</small></button>`).join("")}</div>` : `<p class="small-print">No accounts yet.</p>`}
+      ${accts.length ? `<div class="acct-grid">${accts.map(a => `<button data-acct="${a.id}">${avatarHtml(a.avatar,"md")}<span>${nameHtml(a)}</span><small>${a.frozen ? "🧊 Frozen" : "Tier " + seasonTier(a)}</small></button>`).join("")}</div>` : `<p class="small-print">No accounts yet.</p>`}${findHiddenHtml()}
       <button class="ghost" id="new">+ Make a new account</button>
     </div>
     <div class="card"><h3>Play as a guest</h3>
@@ -3837,13 +3886,13 @@ function renderPass(app){
   const ps = S.pass || (S.pass = {id:null});
   const meta = seasonMeta(), a = ps.id && DATA.accounts[ps.id];
   if (!a){
-    const accts = Object.values(DATA.accounts);
+    const accts = listedAccounts();
     app.innerHTML = `
       <div class="spread"><h2>🎟️ Battle Pass</h2><button class="ghost small" id="back">Back</button></div>
       <div class="passhero"><div class="eyebrow">Current season</div><h1>${esc(meta.emoji + " " + meta.name)}</h1><p>${esc(passEndsLong(meta))}</p></div>
       <div class="card"><h3>Whose battle pass?</h3>
         ${accts.length ? `<div class="acct-grid">${accts.map(x => `<button data-acct="${x.id}">${avatarHtml(x.avatar,"md")}<span>${nameHtml(x)}</span><small>Tier ${seasonTier(x)}${x.season && x.season.prem && x.season.id===meta.id ? " ⭐" : ""}</small></button>`).join("")}</div>`
-          : `<p class="small-print">Make an account first.</p>`}</div>`;
+          : `<p class="small-print">Make an account first.</p>`}${findHiddenHtml()}</div>`;
     $("#back").onclick = () => go("home");
     app.querySelectorAll("[data-acct]").forEach(b => b.onclick = () => { const id = b.dataset.acct;
       if (loggedIn(id)) go("pass", {pass:{id}}); else startQuiz(id, {view:"pass"}); });

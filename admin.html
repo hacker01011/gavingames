@@ -277,6 +277,43 @@
       <div class="token-note" id="sale-now"></div>
     </div>
     <div class="card">
+      <h2>⚡ Boosts</h2>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Multiplies the XP and Gbucks players earn from every game. Players see a purple banner with the time left.</p>
+      <div class="btn-row" style="margin-top:0;flex-wrap:wrap">
+        <button class="btn" onclick="quickBoost('Double XP hour',2,1,1)">⚡ Double XP hour</button>
+        <button class="btn" onclick="quickBoost('Double Gbucks hour',1,2,1)">💰 Double Gbucks hour</button>
+        <button class="btn" onclick="quickBoost('Double everything',2,2,1)">🚀 Double everything (1 hour)</button>
+        <button class="btn" onclick="quickBoost('Triple XP weekend',3,1,48)">🔥 Triple XP weekend</button>
+      </div>
+      <p class="token-note">Or make your own:</p>
+      <label>Name</label><input id="bo-name" maxlength="40" placeholder="Double XP hour">
+      <div class="two-col">
+        <div><label>XP</label><select id="bo-xp"><option value="1">Normal</option><option value="1.5">1.5x</option><option value="2" selected>2x</option><option value="3">3x</option><option value="5">5x</option></select></div>
+        <div><label>Gbucks</label><select id="bo-gb"><option value="1" selected>Normal</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="3">3x</option></select></div>
+      </div>
+      <label>Runs for</label>
+      <select id="bo-for" onchange="toggleDate('bo')"><option value="0.5">30 minutes</option><option value="1" selected>1 hour</option><option value="2">2 hours</option><option value="4">4 hours</option><option value="24">1 day</option><option value="48">2 days</option><option value="168">1 week</option><option value="custom">Pick a date…</option></select>
+      <input type="datetime-local" id="bo-date" style="display:none;margin-top:8px" aria-label="Boost end date">
+      <div class="btn-row"><button class="btn btn-primary" onclick="setBoost()">Start boost</button><button class="btn btn-danger" onclick="clearSetting('boost','bo-status')">End boost</button></div>
+      <div class="status" id="bo-status"></div>
+      <div class="token-note" id="bo-now"></div>
+    </div>
+    <div class="card">
+      <h2>🎁 Giveaway</h2>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Every account gets a Claim button on their profile. Each account can claim it once.</p>
+      <label>Message</label><input id="gi-msg" maxlength="60" placeholder="Happy New Year!">
+      <div class="two-col">
+        <div><label>Gbucks</label><input id="gi-gbux" type="number" min="0" max="5000" placeholder="100"></div>
+        <div><label>Free packs</label><input id="gi-packs" type="number" min="0" max="10" placeholder="0"></div>
+      </div>
+      <label>Can claim for</label>
+      <select id="gi-for" onchange="toggleDate('gi')"><option value="24">1 day</option><option value="72">3 days</option><option value="168" selected>1 week</option><option value="custom">Pick a date…</option></select>
+      <input type="datetime-local" id="gi-date" style="display:none;margin-top:8px" aria-label="Giveaway end date">
+      <div class="btn-row"><button class="btn btn-primary" onclick="setGift()">Start giveaway</button><button class="btn btn-danger" onclick="clearSetting('gift','gi-status')">End giveaway</button></div>
+      <div class="status" id="gi-status"></div>
+      <div class="token-note" id="gi-now"></div>
+    </div>
+    <div class="card">
       <h2>🎟️ Battle Pass season</h2>
       <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Players climb tiers by earning XP in any game. Starting a new season resets everyone's tier and premium pass, but they keep the items they already unlocked.</p>
       <div class="two-col">
@@ -877,6 +914,9 @@ const isLive = x => x && (!x.until || x.until > Date.now());
 function drawSettings(){
   const an = ggnSettings.announce, sale = ggnSettings.sale;
   document.getElementById('an-now').textContent = isLive(an) ? `Showing now: "${an.text}" ${endsText(an)}` : "No banner showing.";
+  const bo = ggnSettings.boost, gi = ggnSettings.gift;
+  document.getElementById('bo-now').textContent = isLive(bo) ? `Running now: ${bo.name || "Boost"} (${bo.xp||1}x XP, ${bo.gb||1}x Gbucks), ${endsText(bo)}` : "No boost running.";
+  document.getElementById('gi-now').textContent = isLive(gi) ? `Giveaway on: "${gi.msg || "A gift from Gavin"}" (${gi.gbux||0} Gbucks, ${gi.packs||0} pack${gi.packs === 1 ? "" : "s"}), ${endsText(gi)}` : "No giveaway running.";
   document.getElementById('sale-now').textContent = isLive(sale) ? `Sale on: +${sale.gbux||0}% Gbux, ${sale.shop||0}% off items, ${sale.power||0}% off power-ups, ${endsText(sale)}` : "No sale running.";
 }
 // show the date box when "Pick a date…" is chosen
@@ -912,6 +952,27 @@ async function setSale(){
   let until; try { until = untilFrom('sale'); } catch(e){ showStatus('sale-status', e.message, 'error'); return; }
   try { await gref("settings/sale").set({gbux, shop, power, until, at: Date.now()}); showStatus('sale-status','✓ Sale started.','success'); }
   catch(e){ showStatus('sale-status','✗ '+e.message,'error'); }
+}
+async function quickBoost(name, xp, gb, hours){
+  try { await gref("settings/boost").set({name, xp, gb, until: Date.now() + hours*HOUR, at: Date.now()}); showStatus('bo-status', `✓ ${name} started.`, 'success'); }
+  catch(e){ showStatus('bo-status','✗ '+e.message,'error'); }
+}
+async function setBoost(){
+  const xp = +document.getElementById('bo-xp').value, gb = +document.getElementById('bo-gb').value;
+  if (xp <= 1 && gb <= 1) { showStatus('bo-status','Pick an XP or Gbucks boost.','error'); return; }
+  let until; try { until = untilFrom('bo'); } catch(e){ showStatus('bo-status', e.message, 'error'); return; }
+  const name = document.getElementById('bo-name').value.trim() || (xp > 1 && gb > 1 ? "Boost" : xp > 1 ? `${xp}x XP` : `${gb}x Gbucks`);
+  try { await gref("settings/boost").set({name, xp, gb, until, at: Date.now()}); showStatus('bo-status','✓ Boost started.','success'); }
+  catch(e){ showStatus('bo-status','✗ '+e.message,'error'); }
+}
+async function setGift(){
+  const gbux = Math.max(0, Math.min(5000, Math.floor(+document.getElementById('gi-gbux').value || 0)));
+  const packs = Math.max(0, Math.min(10, Math.floor(+document.getElementById('gi-packs').value || 0)));
+  if (!gbux && !packs) { showStatus('gi-status','Give some Gbucks, packs, or both.','error'); return; }
+  let until; try { until = untilFrom('gi'); } catch(e){ showStatus('gi-status', e.message, 'error'); return; }
+  const msg = document.getElementById('gi-msg').value.trim() || "A gift from Gavin";
+  try { await gref("settings/gift").set({id: "g" + Date.now().toString(36), msg, gbux, packs, until, at: Date.now()}); showStatus('gi-status','✓ Giveaway started.','success'); }
+  catch(e){ showStatus('gi-status','✗ '+e.message,'error'); }
 }
 async function clearSetting(key, statusId){
   try { await gref("settings/" + key).remove(); showStatus(statusId, '✓ Removed.', 'success'); }
