@@ -292,7 +292,7 @@
     </div>
     <div class="card">
       <h2>🧊 Accounts: freeze &amp; password resets</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">A frozen account can't log in, play for points, shop, gift or trade until you unfreeze it. Reset code: give it to a player who forgot their password; it works for one day.</p>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">A frozen account can't log in, play for points, shop, gift or trade until you unfreeze it. Players who forgot their password can get a reset email from the login screen. Reset code is the backup for anyone who can't get into their email; it works for one day.</p>
       <div id="freeze-list"><div style="color:var(--muted);font-size:13px;">Loading...</div></div>
     </div>
   </div>
@@ -920,7 +920,7 @@ async function clearSetting(key, statusId){
 function drawFreeze(){
   const list = Object.values(ggnAccounts).sort((a,b) => (a.name||"").localeCompare(b.name||""));
   document.getElementById('freeze-list').innerHTML = list.length ? list.map(a => `
-    <div class="manage-item" style="font-size:13px;flex-wrap:wrap"><span style="flex:1">${a.frozen ? "🧊 " : ""}<b>${esc(a.name)}</b>${a.username ? ` <span style="color:var(--muted)">@${esc(a.username)}</span>` : ""} · Lv ${a.level||1} · ${(a.gbucks||0).toLocaleString()} G
+    <div class="manage-item" style="font-size:13px;flex-wrap:wrap"><span style="flex:1">${a.frozen ? "🧊 " : ""}<b>${esc(a.name)}</b> <span style="color:var(--muted)">${a.logins ? esc(Object.entries(a.logins).map(([k, v]) => (k.startsWith("google_") ? "Google " : k.startsWith("discord_") ? "Discord " : String(v).includes("@") && !String(v).startsWith("@") ? "Email " : "Username ") + v).join(" · ")) : "(no login yet)"}</span> · Lv ${a.level||1} · ${(a.gbucks||0).toLocaleString()} G
         ${a.resetCode && (a.resetExp||0) > Date.now() ? `<br>🔑 Reset code <b style="letter-spacing:1px">${esc(a.resetCode)}</b> <span style="color:var(--muted)">until ${new Date(a.resetExp).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"})}</span>` : ""}</span>
       <button class="btn" style="flex:0;padding:6px 10px" onclick="makeResetCode('${esc(a.id)}')" title="For a player who forgot their password">Reset code</button>
       <button class="btn ${a.frozen ? "" : "btn-danger"}" style="flex:0;padding:6px 10px" onclick="setFrozen('${esc(a.id)}', ${!a.frozen})">${a.frozen ? "Unfreeze" : "Freeze"}</button></div>`).join("")
