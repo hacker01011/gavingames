@@ -27,6 +27,11 @@
   <p class="sub">Every change to Gavin Games, newest first.</p>
 
   <div class="update-entry">
+    <div class="update-date">Dec 2026</div>
+    <div class="update-text"><span class="update-tag tag-new">new</span>Game Night (formerly Glitch Game Night) is now on the homepage at its new link, <a href="gamenight.html" style="color:var(--accent)">gamenight.html</a>. Accounts and Gbux carry over.</div>
+  </div>
+
+  <div class="update-entry">
     <div class="update-date">Oct 2026</div>
     <div class="update-text"><span class="update-tag tag-new">new</span>Added Escape Road 2.</div>
   </div>
@@ -48,36 +53,13 @@
   </div>
 </div>
 
-<!-- shows up when you type "password" anywhere on this page; CRA and Secret Code are left out on purpose -->
-<div id="secret-links" hidden>
-  <div class="section-label">🔓 Special pages</div>
-  <div class="games-grid">
-    <a class="game-card" href="glitchgamenight.html"><span class="game-card-icon">🦎</span><h3>Glitch Game Night</h3><p>glitchgamenight.html</p></a>
-    <a class="game-card" href="admin.html"><span class="game-card-icon">🛠️</span><h3>Admin</h3><p>admin.html</p></a>
-    <a class="game-card" href="beta.html"><span class="game-card-icon">🧪</span><h3>Beta</h3><p>beta.html</p></a>
-    <a class="game-card" href="bookmarklet.html"><span class="game-card-icon">🔖</span><h3>Bookmarklet</h3><p>bookmarklet.html</p></a>
-  </div>
+<div class="games-grid">
+  <a class="game-card" href="gamenight.html"><span class="game-card-icon">🎲</span><h3>Game Night</h3><p>gamenight.html</p></a>
 </div>
 
 <footer>
   © Gavin Games · <a href="index.html" style="color:var(--accent)">← Back to games</a>
 </footer>
-
-<script>
-// type p-a-s-s-w-o-r-d anywhere on the page to reveal the special pages
-(function(){
-  var typed = "";
-  document.addEventListener("keydown", function(e){
-    if (e.key.length !== 1) return;
-    typed = (typed + e.key.toLowerCase()).slice(-8);
-    if (typed === "password"){
-      var box = document.getElementById("secret-links");
-      box.hidden = false;
-      box.scrollIntoView({behavior: "smooth"});
-    }
-  });
-})();
-</script>
 
 </body>
 </html>

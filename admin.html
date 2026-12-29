@@ -250,7 +250,7 @@
   <div class="tab-panel" id="tab-ggn">
     <div class="card">
       <h2>📣 Announcement banner</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Shows at the top of the Glitch Game Night hub, shop and profiles.</p>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">Shows at the top of the Game Night hub, shop and profiles.</p>
       <label>Message</label>
       <input id="an-text" maxlength="140" placeholder="Gbux sale this weekend!">
       <label>Show for</label>
@@ -291,17 +291,17 @@
       <div class="token-note" id="se-now"></div>
     </div>
     <div class="card">
-      <h2>🧊 Freeze accounts</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">A frozen account can't log in, play for points, shop, gift or trade until you unfreeze it.</p>
+      <h2>🧊 Accounts: freeze &amp; password resets</h2>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">A frozen account can't log in, play for points, shop, gift or trade until you unfreeze it. Reset code: give it to a player who forgot their password; it works for one day.</p>
       <div id="freeze-list"><div style="color:var(--muted);font-size:13px;">Loading...</div></div>
     </div>
   </div>
 
-  <!-- GBUX REQUESTS (Glitch Game Night store) -->
+  <!-- GBUX REQUESTS (Game Night store) -->
   <div class="tab-panel" id="tab-gbux">
     <div class="card">
       <h2>Pending Gbux purchases</h2>
-      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">From the Gbux Store in Glitch Game Night. Nothing was charged: approve once they've paid you, and the Gbux go straight to their account.</p>
+      <p class="token-note" style="margin-top:-8px;margin-bottom:12px">From the Gbux Store in Game Night. Nothing was charged: approve once they've paid you, and the Gbux go straight to their account.</p>
       <div id="gbux-pending"><div style="color:var(--muted);font-size:13px;">Loading...</div></div>
       <div class="status" id="gbux-status"></div>
     </div>
@@ -788,7 +788,7 @@ async function deleteUpdate(i) {
   } catch(e) { showStatus('manageupdates-status','✗ '+e.message,'error'); }
 }
 
-// ── GBUX REQUESTS (Glitch Game Night lives under /ggn in this Firebase database) ──
+// ── GBUX REQUESTS (Game Night lives under /ggn in this Firebase database) ──
 const GGN_CONFIG = {apiKey:"AIzaSyB37QAsv1bRN1sgibjm1Wt2NY2bqF0lDA8", authDomain:"gavingames-cra-7e129.firebaseapp.com",
   databaseURL:"https://gavingames-cra-7e129-default-rtdb.firebaseio.com", projectId:"gavingames-cra-7e129"};
 let ggnDb = null, ggnAccounts = {}, ggnReqs = {};
@@ -840,7 +840,7 @@ async function makeGift(amount){
     document.getElementById('gift-code').value = "";
   } catch(e){ showStatus('gift-status','✗ '+e.message,'error'); }
 }
-// same rules as normGift in glitchgamenight.html: 4–16 letters/numbers; 8-character codes get a dash (ABCD-EFGH)
+// same rules as normGift in gamenight.html: 4–16 letters/numbers; 8-character codes get a dash (ABCD-EFGH)
 function giftKey(t){
   const c = String(t).toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (c.length < 4 || c.length > 16) return null;
@@ -920,14 +920,22 @@ async function clearSetting(key, statusId){
 function drawFreeze(){
   const list = Object.values(ggnAccounts).sort((a,b) => (a.name||"").localeCompare(b.name||""));
   document.getElementById('freeze-list').innerHTML = list.length ? list.map(a => `
-    <div class="manage-item" style="font-size:13px"><span style="flex:1">${a.frozen ? "🧊 " : ""}<b>${esc(a.name)}</b> · Lv ${a.level||1} · ${(a.gbucks||0).toLocaleString()} G</span>
+    <div class="manage-item" style="font-size:13px;flex-wrap:wrap"><span style="flex:1">${a.frozen ? "🧊 " : ""}<b>${esc(a.name)}</b>${a.username ? ` <span style="color:var(--muted)">@${esc(a.username)}</span>` : ""} · Lv ${a.level||1} · ${(a.gbucks||0).toLocaleString()} G
+        ${a.resetCode && (a.resetExp||0) > Date.now() ? `<br>🔑 Reset code <b style="letter-spacing:1px">${esc(a.resetCode)}</b> <span style="color:var(--muted)">until ${new Date(a.resetExp).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"})}</span>` : ""}</span>
+      <button class="btn" style="flex:0;padding:6px 10px" onclick="makeResetCode('${esc(a.id)}')" title="For a player who forgot their password">Reset code</button>
       <button class="btn ${a.frozen ? "" : "btn-danger"}" style="flex:0;padding:6px 10px" onclick="setFrozen('${esc(a.id)}', ${!a.frozen})">${a.frozen ? "Unfreeze" : "Freeze"}</button></div>`).join("")
     : `<div style="color:var(--muted);font-size:13px;">No accounts.</div>`;
+}
+// a one-day code a player types on Game Night's "Forgot password?" screen to make a new password
+async function makeResetCode(id){
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let code = "";
+  const r = new Uint32Array(6); crypto.getRandomValues(r); r.forEach(n => code += abc[n % abc.length]);
+  try { await gref(`accounts/${id}`).update({resetCode: code, resetExp: Date.now() + 24*3600*1000}); } catch(e){ alert(e.message); }
 }
 async function setFrozen(id, on){
   try { await gref(`accounts/${id}/frozen`).set(on ? true : null); } catch(e){ alert(e.message); }
 }
-// theme names built into glitchgamenight.html (SEASON_INFO there); keep these in step when adding a season
+// theme names built into gamenight.html (SEASON_INFO there); keep these in step when adding a season
 const SEASON_NAMES = {1:"Season 1", 2:"❄️ Frostbite", 3:"🏴‍☠️ Sunken Treasure"};
 const seasonLabel = id => SEASON_NAMES[id] || ("Season " + id);
 function drawSeason(){
