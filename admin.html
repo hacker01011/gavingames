@@ -264,11 +264,11 @@
       <h2>🔥 Sale</h2>
       <div class="two-col">
         <div><label>Extra Gbux on bundles (%)</label><input id="sale-gbux" type="number" min="0" max="500" placeholder="50"></div>
-        <div><label>Shop items off (%)</label><input id="sale-shop" type="number" min="0" max="90" placeholder="25"></div>
+        <div><label>Shop items off (%)</label><input id="sale-shop" type="number" min="0" max="100" placeholder="25"></div>
       </div>
       <label>Power-ups off (%)</label>
-      <input id="sale-power" type="number" min="0" max="90" placeholder="0">
-      <p class="token-note" style="margin-top:-2px">Power-ups discount separately. Leave at 0 to keep power-ups full price during a sale.</p>
+      <input id="sale-power" type="number" min="0" max="100" placeholder="0">
+      <p class="token-note" style="margin-top:-2px">Power-ups discount separately. Leave at 0 to keep power-ups full price during a sale. 100% makes things free (each player can grab 3 free of each power-up per sale).</p>
       <label>Runs for</label>
       <select id="sale-for" onchange="toggleDate('sale')"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="24">1 day</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option><option value="custom">Pick a date…</option></select>
       <input type="datetime-local" id="sale-date" style="display:none;margin-top:8px" aria-label="Sale end date">
@@ -946,8 +946,8 @@ async function setAnnounce(){
 }
 async function setSale(){
   const gbux = Math.max(0, Math.min(500, Math.floor(+document.getElementById('sale-gbux').value || 0)));
-  const shop = Math.max(0, Math.min(90, Math.floor(+document.getElementById('sale-shop').value || 0)));
-  const power = Math.max(0, Math.min(90, Math.floor(+document.getElementById('sale-power').value || 0)));
+  const shop = Math.max(0, Math.min(100, Math.floor(+document.getElementById('sale-shop').value || 0)));
+  const power = Math.max(0, Math.min(100, Math.floor(+document.getElementById('sale-power').value || 0)));
   if (!gbux && !shop && !power) { showStatus('sale-status','Set a Gbux bonus, a shop discount, a power-up discount, or any mix.','error'); return; }
   let until; try { until = untilFrom('sale'); } catch(e){ showStatus('sale-status', e.message, 'error'); return; }
   try { await gref("settings/sale").set({gbux, shop, power, until, at: Date.now()}); showStatus('sale-status','✓ Sale started.','success'); }

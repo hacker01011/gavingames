@@ -728,10 +728,15 @@ const gbuxBonus = () => (curSale() && +curSale().gbux) || 0;   // % extra Gbux o
 const shopSaleOff = () => (curSale() && +curSale().shop) || 0; // % off shop items only
 const powerSaleOff = () => (curSale() && +curSale().power) || 0; // % off power-ups (set separately)
 const saleGbux = g => Math.round(g * (1 + gbuxBonus()/100));
-const salePrice = p => Math.max(1, Math.ceil(p * (1 - shopSaleOff()/100)));
-const priceTag = p => shopSaleOff() ? `<s style="opacity:.6">${p}</s> ${salePrice(p)} G` : p + " G";
-const powerSalePrice = p => Math.max(1, Math.ceil(p * (1 - powerSaleOff()/100)));
-const powerPriceTag = p => powerSaleOff() ? `<s style="opacity:.6">${p}</s> ${powerSalePrice(p)} G` : p + " G";
+// 100% off makes things free; anything less still costs at least 1 G
+const offPrice = (p, off) => off >= 100 ? 0 : Math.max(1, Math.ceil(p * (1 - off/100)));
+const salePrice = p => offPrice(p, shopSaleOff());
+const priceTag = p => shopSaleOff() ? `<s style="opacity:.6">${p}</s> ${salePrice(p) ? salePrice(p) + " G" : "FREE"}` : p + " G";
+const powerSalePrice = p => offPrice(p, powerSaleOff());
+const powerPriceTag = p => powerSaleOff() ? `<s style="opacity:.6">${p}</s> ${powerSalePrice(p) ? powerSalePrice(p) + " G" : "FREE"}` : p + " G";
+// free power-ups: up to FREE_POW of each kind per sale, so nobody grabs 500
+const FREE_POW = 3;
+const freePowLeft = (a, k) => { const id = (curSale() || {}).at || 0, got = (a.freePow && a.freePow.id === id && a.freePow[k]) || 0; return FREE_POW - got; };
 const saleEnds = () => { const x = curSale(); return x && x.until ? " · ends " + new Date(x.until).toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}) : ""; };
 
 /* ================= helpers ================= */
@@ -892,7 +897,7 @@ function renderHome(app){
     <div style="display:flex;flex-direction:column;gap:6px">
       <div class="eyebrow">Pass-and-play · one device</div>
       <h1>Game Night</h1>
-      ${announceHtml()}${curSale() ? `<div class="announce sale">🔥 Sale on now${gbuxBonus() ? ` · +${gbuxBonus()}% Gbux` : ""}${shopSaleOff() ? ` · ${shopSaleOff()}% off items` : ""}${powerSaleOff() ? ` · ${powerSaleOff()}% off power-ups` : ""}${saleEnds()}</div>` : ""}
+      ${announceHtml()}${curSale() ? `<div class="announce sale">🔥 Sale on now${gbuxBonus() ? ` · +${gbuxBonus()}% Gbux` : ""}${shopSaleOff() ? ` · ${shopSaleOff() >= 100 ? "FREE items" : shopSaleOff() + "% off items"}` : ""}${powerSaleOff() ? ` · ${powerSaleOff() >= 100 ? "FREE power-ups" : powerSaleOff() + "% off power-ups"}` : ""}${saleEnds()}</div>` : ""}
       ${S.toasts && S.toasts.length ? `<div class="toast">${S.toasts.splice(0).map(esc).join("<br>")}</div>` : ""}
       <p class="small-print">Four games, one set of accounts. Play to earn XP, level up for Gbucks and free outfits, then spend Gbucks in the Item Shop.</p>
     </div>
@@ -1072,7 +1077,7 @@ function bindPad(app, get, set){
 /* ================= color login ================= */
 function startQuiz(id, then){
   const a = DATA.accounts[id];
-  if (hasLogin(a)){ deviceOk(a).then(ok => ok && a.qpin ? go("pin", {pinlog:{id, then, fails:0}}) : go("login", {login:{id, then, err:""}})); return; }
+  if (hasLogin(a)){ a.qpin && !a.pinLock ? go("pin", {pinlog:{id, then}}) : go("login", {login:{id, then, err:a.pinLock ? "Too many wrong PINs. Use your full login once to unlock your quick PIN." : ""}}); return; }
   // old accounts are checked once with their old questions, then have to redo the key
   const pool = a && a.keyVersion === KEY_VERSION ? keysFor(a) : Object.keys((a && a.colors) || {});
   S.quiz = {id, pool, qs:shuffle(pool).slice(0,3), i:0, ans:[], then, fails:0, mode:"colors", pin:"", pinFails:0};
@@ -1290,7 +1295,11 @@ function forgetDevice(a){
   delete d[a.id]; saveMyDevices(d);
 }
 const PIN_TRIES = 5;
-const recentFull = id => S.fullAuth && S.fullAuth[id] && Date.now() - S.fullAuth[id] < 5*60*1000;
+// a full login counts for an hour on this device (even after a refresh), so you aren't asked again for every change. Log out ends it.
+const FULL_FOR = 60*60*1000;
+const fullTimes = () => { try { return JSON.parse(localStorage.getItem("gn-full") || "{}"); } catch(e){ return {}; } };
+const setFull = (id, t) => { const f = fullTimes(); if (t) f[id] = t; else delete f[id]; try { localStorage.setItem("gn-full", JSON.stringify(f)); } catch(e){} };
+const recentFull = id => { const t = fullTimes()[id]; return !!t && Date.now() - t < FULL_FOR; };
 
 function welcomeNew(a, c){
   if (!S.verified.includes(a.id)) S.verified.push(a.id);
@@ -1301,9 +1310,9 @@ function welcomeNew(a, c){
 }
 // every full login ends here: remember the device (if they ticked it), make sure there's a quick PIN, then carry on
 async function postLogin(a, then, remember, create){
-  S.fullAuth = S.fullAuth || {}; S.fullAuth[a.id] = Date.now();
+  setFull(a.id, Date.now());
   if (!S.verified.includes(a.id)) S.verified.push(a.id);
-  if (remember) await rememberDevice(a);
+  a.pinLock = null; a.pinMiss = null;
   saveAccount(a);
   if (!a.qpin){ go("pinset", {pinset:{id:a.id, then, create:create || null, first:null, err:""}}); return; }
   if (create) welcomeNew(a, create); else afterLogin(a, then);
@@ -1311,7 +1320,8 @@ async function postLogin(a, then, remember, create){
 function doSensitive(a, what){
   if (what === "pin") go("pinset", {pinset:{id:a.id, then:{view:"profile"}, change:true, first:null, err:""}});
   else if (what === "delete") go("delacct", {delacct:{id:a.id}});
-  else if (what === "remember") rememberDevice(a).then(() => { saveAccount(a); S.toasts = ["This device will remember you. Next time just type your quick PIN."]; go("profile", {profile:{id:a.id, tab:"settings"}}); });
+  else if (what === "remember") rememberDevice(a).then(() => { saveAccount(a); S.toasts = ["This device will always list your account, even when it's hidden."]; go("profile", {profile:{id:a.id, tab:"settings"}}); });
+  else if (what === "addlogin") go("setup", {setup:{id:a.id, add:true, then:{view:"profile"}, err:""}});
 }
 function needFull(a, what){ if (recentFull(a.id)) doSensitive(a, what); else go("login", {login:{id:a.id, then:{view:"profile", tab:"settings"}, confirm:what, err:""}}); }
 
@@ -1329,7 +1339,7 @@ async function finishAuth(res, intent, method){
       : `No account uses that ${METHOD_NAME[method]} yet. Make a new account, or log in another way and link it from your profile.`};
     if (a.frozen) throw {msg:`${a.name} is frozen right now. Talk to Gavin.`};
     rememberMethod(a.id, method);
-    if (intent.confirm){ S.fullAuth = S.fullAuth || {}; S.fullAuth[a.id] = Date.now(); if (!S.verified.includes(a.id)) S.verified.push(a.id); doSensitive(a, intent.confirm); return; }
+    if (intent.confirm){ setFull(a.id, Date.now()); if (!S.verified.includes(a.id)) S.verified.push(a.id); doSensitive(a, intent.confirm); return; }
     await postLogin(a, intent.then || {view:"profile"}, remember);
     return;
   }
@@ -1359,19 +1369,20 @@ function renderPinLogin(app){
     <div class="spread"><span></span><button class="ghost small" id="back">Cancel</button></div>
     <div class="card center">${avatarHtml(a.avatar,"lg")}<h2>${nameHtml(a)}</h2>
       ${pinInput("qp", "Type your 4-digit quick PIN")}
-      ${P.fails ? `<p class="minus">Wrong PIN. ${PIN_TRIES - P.fails} ${PIN_TRIES - P.fails === 1 ? "try" : "tries"} left before you need your full login.</p>` : `<p class="small-print">Type it on the keyboard so nobody sees.</p>`}
-      <div class="row" style="justify-content:center"><button class="ghost small" id="full">Use my full login</button><button class="ghost small" id="forget">Not me? Forget this device</button></div>
+      ${a.pinMiss ? `<p class="minus">Wrong PIN. ${PIN_TRIES - a.pinMiss} ${PIN_TRIES - a.pinMiss === 1 ? "try" : "tries"} left before you need your full login.</p>` : `<p class="small-print">Type it on the keyboard so nobody sees.</p>`}
+      <div class="row" style="justify-content:center"><button class="ghost small" id="full">Use my full login</button></div>
     </div>`;
   const backTo = () => go(P.then.view === "lobby" ? "pickAccount" : P.then.view === "online" ? "online" : "home");
   $("#back").onclick = backTo;
   $("#full").onclick = () => go("login", {login:{id:a.id, then:P.then, err:""}});
-  $("#forget").onclick = () => { forgetDevice(a); S.toasts = [`${a.name} was forgotten on this device.`]; go("home"); };
   bindPin("qp", async v => {
     if (a.frozen){ go("login", {login:{id:a.id, then:P.then, err:`${a.name} is frozen right now. Talk to Gavin.`}}); return; }
-    if (a.qpin && await hashPw(v, a.qpin.s) === a.qpin.h && await deviceOk(a)){ afterLogin(a, P.then); return; }
-    P.fails++;
-    if (P.fails >= PIN_TRIES){ forgetDevice(a); go("login", {login:{id:a.id, then:P.then, err:"Too many wrong PINs, so this device forgot you. Log in with your full login."}}); return; }
-    render();
+    if (a.pinLock){ go("login", {login:{id:a.id, then:P.then, err:"Too many wrong PINs. Use your full login once to unlock your quick PIN."}}); return; }
+    if (a.qpin && await hashPw(v, a.qpin.s) === a.qpin.h){ if (a.pinMiss){ a.pinMiss = null; saveAccount(a); } afterLogin(a, P.then); return; }
+    // misses count on the account (not the device), so hopping to another device doesn't give more guesses
+    a.pinMiss = (a.pinMiss || 0) + 1;
+    if (a.pinMiss >= PIN_TRIES){ a.pinMiss = null; a.pinLock = true; saveAccount(a); go("login", {login:{id:a.id, then:P.then, err:"Too many wrong PINs. Use your full login once to unlock your quick PIN."}}); return; }
+    saveAccount(a); render();
   });
 }
 function renderPinSet(app){
@@ -1450,7 +1461,7 @@ function renderLogin(app){
   const tag = m => m === last ? ` <span class="tag">Last used</span>` : "";
   const dis = L.busy ? "disabled" : "";
   const head = a ? `<span class="row">${avatarHtml(a.avatar,"sm")}<b>${esc(a.name)}</b></span>` : `<h2>Log in</h2>`;
-  const remBox = L.confirm ? "" : `<label class="agree"><input type="checkbox" id="rem" ${L.remember === false ? "" : "checked"}> Remember me on this device (then it's just your quick PIN)</label>`;
+  const remBox = "";
   const block = m => {
     if (m !== "password") return `<div class="card"><div class="spread"><h3>${m === "google" ? "Google" : "Discord"}${tag(m)}</h3></div>${methodBtn(m, dis)}</div>`;
     if (L.forgot) return `<div class="card"><h3>Forgot your password?</h3>
@@ -1475,7 +1486,7 @@ function renderLogin(app){
   };
   app.innerHTML = `
     <div class="spread">${head}<button class="ghost small" id="back">Cancel</button></div>
-    ${L.confirm ? `<div><h2>Confirm it's you</h2><p class="small-print">${L.confirm === "delete" ? "Deleting your account" : L.confirm === "pin" ? "Changing your quick PIN" : "Remembering this device"} needs your full login, not your quick PIN.</p></div>` : ""}
+    ${L.confirm ? `<div><h2>Confirm it's you</h2><p class="small-print">${L.confirm === "delete" ? "Deleting your account" : L.confirm === "pin" ? "Changing your quick PIN" : L.confirm === "addlogin" ? "Adding a login" : "Listing your account on this device"} needs your full login, not your quick PIN.</p></div>` : ""}
     ${L.err ? `<div class="toast">${esc(L.err)}</div>` : ""}
     ${remBox}
     ${order.map(block).join("")}
@@ -1545,7 +1556,6 @@ function renderSetup(app){
     <div class="spread"><span class="row">${avatarHtml(avatar,"sm")}<b>${esc(name)}</b></span><button class="ghost small" id="back">Cancel</button></div>
     <div><h2>${title}</h2><p class="small-print">${why}</p></div>
     ${T.err ? `<div class="toast">${esc(T.err)}</div>` : ""}
-    ${T.add ? "" : `<label class="agree"><input type="checkbox" id="rem" ${T.remember === false ? "" : "checked"}> Remember me on this device (then it's just your quick PIN)</label>`}
     ${has.includes("password") ? "" : `<form class="card" id="newpw"><h3>Email &amp; password</h3>
       <label for="se">Email</label>
       <input type="email" id="se" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" value="${esc(T.email || "")}">
@@ -1615,7 +1625,9 @@ function renderProfile(app){
   if (p.tab === "settings"){
     body = `<div class="card"><h3>🕶️ Privacy</h3>
         <label style="display:flex;flex-direction:row;gap:12px;align-items:flex-start;cursor:pointer;margin:0"><input type="checkbox" id="hideme" ${a.hidden ? "checked" : ""} style="width:20px;height:20px;flex:none;margin:2px 0 0">
-          <span><b>Hide my account</b><br><small class="small-print">Your account won't show up in the account lists. To pick it, you type your username or email first. Devices that remember you still show it.</small></span></label>
+          <span><b>Hide my account</b><br><small class="small-print">Your account won't show up in the account lists. To pick it, you type your username or email first.</small></span></label>
+        ${a.hidden ? `<p class="small-print" style="margin-top:10px">${isRememberedHere(a) ? "📱 This device always lists your account anyway." : "Want it listed on your own device anyway?"}</p>
+          ${isRememberedHere(a) ? `<button class="small ghost" id="forgetme">Stop listing it here</button>` : `<button class="small ghost" id="rememberme">Always list it on this device</button>`}` : ""}
         ${a.hidden && !a.emailKey && !a.username ? `<p class="small-print">⚠️ Log in once with your email and password so the search can find you by email. Until then, type your player name.</p>` : ""}
       </div>
       
@@ -1628,8 +1640,8 @@ function renderProfile(app){
           ${p.pwErr ? `<p class="minus">${esc(p.pwErr)}</p>` : ""}
           <div class="row"><button class="small" type="submit">Save new password</button><button class="small ghost" type="button" id="pwcancel">Cancel</button></div></form>`
         : `<div class="row">${methodsOf(a).includes("password") ? `<button class="small ghost" id="pwopen">Change password</button>` : ""}${methodsOf(a).length < 3 ? `<button class="small ghost" id="addlogin">Add a login</button>` : ""}<button class="small ghost" id="chpin">Change quick PIN</button></div>`}
-        <p class="small-print">${isRememberedHere(a) ? "📱 This device remembers you, so you log in with your quick PIN." : "This device doesn't remember you yet."}</p>
-        <div class="row">${isRememberedHere(a) ? `<button class="small ghost" id="forgetme">Forget this device</button>` : `<button class="small ghost" id="rememberme">Remember this device</button>`}<button class="small ghost" id="delme" style="color:var(--bad)">Delete account</button></div></div>`;
+        <p class="small-print">Your quick PIN works on any device for playing, shopping and trading. Changing your PIN, adding a login or deleting your account needs your full login, once an hour.</p>
+        <div class="row"><button class="small ghost" id="delme" style="color:var(--bad)">Delete account</button></div></div>`;
   }
   if (p.tab === "rewards"){
     body = `<div class="card"><h3>Level rewards</h3><p class="small-print">Free stuff for leveling up. Every level also gives +${GB.levelUp} Gbucks, and every ${PACK_EVERY} levels gives a free pack.</p>
@@ -1680,11 +1692,11 @@ function renderProfile(app){
     S.toasts = ["🎁 Claimed" + (g.gbux ? ` ${g.gbux} Gbucks` : "") + (g.gbux && g.packs ? " and" : "") + (g.packs ? ` ${g.packs} free pack${g.packs > 1 ? "s" : ""}` : "") + "!"]; render(); };
   const po = $("#pwopen"); if (po) po.onclick = () => { p.pw = true; p.pwErr = ""; render(); };
   const pcn = $("#pwcancel"); if (pcn) pcn.onclick = () => { p.pw = false; render(); };
-  const al = $("#addlogin"); if (al) al.onclick = () => go("setup", {setup:{id:a.id, add:true, then:{view:"profile"}, err:""}});
+  const al = $("#addlogin"); if (al) al.onclick = () => needFull(a, "addlogin");
   const cpn = $("#chpin"); if (cpn) cpn.onclick = () => needFull(a, "pin");
   const dm = $("#delme"); if (dm) dm.onclick = () => needFull(a, "delete");
   const rmm = $("#rememberme"); if (rmm) rmm.onclick = () => needFull(a, "remember");
-  const fm = $("#forgetme"); if (fm) fm.onclick = () => { forgetDevice(a); S.verified = S.verified.filter(x => x !== a.id); S.toasts = [`${a.name} was forgotten on this device and logged out.`]; go("home"); };
+  const fm = $("#forgetme"); if (fm) fm.onclick = () => { forgetDevice(a); S.toasts = ["This device won't list your hidden account anymore."]; render(); };
   const pf = $("#pwchange"); if (pf) pf.onsubmit = async ev => {
     ev.preventDefault();
     try { await changePassword(a, $("#pc0").value, $("#pc1").value, $("#pc2").value); p.pw = false; S.toasts = ["Password changed."]; }
@@ -1692,7 +1704,7 @@ function renderProfile(app){
     render();
   };
   $("#back").onclick = () => go("home");
-  $("#out").onclick = () => { S.verified = S.verified.filter(x => x !== a.id); go("home"); };
+  $("#out").onclick = () => { S.verified = S.verified.filter(x => x !== a.id); setFull(a.id, null); go("home"); };
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { p.tab = b.dataset.tab; p.opened = null; render(); });
   app.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const [t,id] = b.dataset.eq.split(":"); a.avatar[t] = id || null; saveAccount(a); render(); });
   app.querySelectorAll("[data-pack]").forEach(b => b.onclick = () => {
@@ -2249,6 +2261,8 @@ function renderShop(app){
       <h3>${esc(label)}</h3>
       ${isPow ? `<p class="small-print">${esc(POWERS[key].text)} You have ${a.power[key]||0}.</p>` : `<p class="small-print">Preview on your avatar</p>`}
       ${own ? `<p class="small-print">You already own this.</p>` :
+        isPow && !price && freePowLeft(a, key) <= 0 ? `<p class="small-print">You got ${FREE_POW} free ones this sale. That's the limit.</p>` :
+        !price ? `<button class="big" id="buy">Get it free${isPow ? ` (${freePowLeft(a, key)} left)` : ""}</button>` :
         a.gbucks >= price ? `<button class="big" id="buy">Buy for ${price} Gbucks</button>` : `<p class="minus">You need ${price - a.gbucks} more Gbucks.</p>`}
       <button class="ghost small" id="cancel">Close</button></div>`;
   }
@@ -2289,7 +2303,7 @@ function renderShop(app){
   app.innerHTML = `
     <div class="spread"><button class="ghost small" id="back">← Back</button><span class="row">${avatarHtml(a.avatar,"sm")}<b class="gb">${a.gbucks} Gbucks</b></span></div>
     <h1>🛒 Item Shop</h1>
-    ${announceHtml()}${(shopSaleOff()||powerSaleOff()) ? `<div class="announce sale">🔥 SALE${shopSaleOff()?` · ${shopSaleOff()}% off items`:""}${powerSaleOff()?` · ${powerSaleOff()}% off power-ups`:""}${saleEnds()}</div>` : ""}
+    ${announceHtml()}${(shopSaleOff()||powerSaleOff()) ? `<div class="announce sale">🔥 SALE${shopSaleOff()?` · ${shopSaleOff() >= 100 ? "FREE items" : shopSaleOff() + "% off items"}`:""}${powerSaleOff()?` · ${powerSaleOff() >= 100 ? "FREE power-ups" : powerSaleOff() + "% off power-ups"}`:""}${saleEnds()}</div>` : ""}
     ${toast}${detail}
     <div class="tabs">${shopTabs.map(([k,t]) => `<button class="small" data-stab="${k}" aria-pressed="${stab===k}">${t}</button>`).join("")}</div>
     ${panel}
@@ -2304,6 +2318,7 @@ function renderShop(app){
   const buy = $("#buy"); if (buy) buy.onclick = () => {
     const sel = sh.sel;
     if (sel.startsWith("pw:")){ const k = sel.slice(3), pw = POWERS[k], cost = powerSalePrice(pw.price); if (a.gbucks < cost) return;
+      if (!cost){ if (freePowLeft(a, k) <= 0) return; const id = curSale().at || 0; if (!a.freePow || a.freePow.id !== id) a.freePow = {id}; a.freePow[k] = (a.freePow[k] || 0) + 1; }
       a.gbucks -= cost; stat(a, "spent", cost); a.power[k] = (a.power[k]||0) + 1; S.toasts = [`Bought ${pw.icon} ${pw.name}. You have ${a.power[k]}.`]; }
     else { const i = ITEMS[sel], cost = salePrice(i.price); if (a.gbucks < cost || owns(a, sel)) return;
       a.gbucks -= cost; stat(a, "spent", cost); a.items.push(sel); a.avatar[i.type] = sel; S.toasts = [`Bought ${i.name} and put it on!`]; sh.sel = null; }
@@ -2380,6 +2395,7 @@ function renderLobby(app){
       ${list || `<p class="small-print">Add at least ${min} players. Log in to earn XP and Gbucks, or add guests.</p>`}
     </div>
     <div class="card">${settings}</div>
+    ${S.game === "lizard" && lizKeptScores() ? `<p class="small-print" style="text-align:center">Scores carry over from your last games. <button class="small ghost" id="lizreset">Reset scores</button></p>` : ""}
     <button class="big" id="start" ${l.players.length < min ? "disabled" : ""}>${l.players.length < min ? `Need ${min - l.players.length} more player${min-l.players.length>1?"s":""}` : "Start"}</button>
     <p class="small-print">${S.game === "dash" ? "Guess fast for more points: 10 if you get it right away, 1 point less for every 10% of the clock that passes (never below 1). The artist gets 2 for each person who guesses it (up to 6)." : liz ? "Points: lizard escapes +3 · caught lizard guesses the word +1 · team catches the lizard +1 each." : "Within 4 = 4 points, within 10 = 3, within 17 = 2. If everyone gets wiped out, the clue-giver loses 1."} Every round with an account earns XP, and scoring earns extra XP. Level up for Gbucks.</p>`;
   $("#back").onclick = () => go("home");
@@ -2397,7 +2413,12 @@ function renderLobby(app){
   if (liz){
     $("#cat").onchange = e => l.cat = e.target.value;
     $("#liz").onchange = e => l.lizards = e.target.value === "R" ? "R" : +e.target.value;
-    $("#start").onclick = () => { S.liz = {scores:{}, round:null}; lizNewRound(); };
+    $("#start").onclick = () => {
+      const old = lizKeptScores() || {}, keys = l.players.map(lizKey);
+      S.liz = {scores:Object.fromEntries(keys.map((k, i) => [i, old[k] || 0]).filter(x => x[1])), keys, round:null};
+      lizNewRound();
+    };
+    const lr = $("#lizreset"); if (lr) lr.onclick = () => { S.liz = null; render(); };
   } else {
     app.querySelectorAll("[data-tp]").forEach(c => c.onchange = () => { l.packs = [...app.querySelectorAll("[data-tp]:checked")].map(x => x.dataset.tp); });
     $("#rare").onchange = e => l.rare = e.target.value;
@@ -2525,6 +2546,13 @@ function pickLizards(ids, k, wanted, hist){
     out.push(pool[j]);
   }
   return out;
+}
+const lizKey = p => p.acct || "guest:" + p.name;
+// points from the last pass-and-play Lizard games, by player, or null if there are none
+function lizKeptScores(){
+  const G = S.liz; if (!G || !G.keys || !G.scores) return null;
+  const out = {}; G.keys.forEach((k, i) => { if (G.scores[i]) out[k] = G.scores[i]; });
+  return Object.keys(out).length ? out : null;
 }
 function lizNewRound(){
   const l = S.lobby.lizard, n = l.players.length, ids = [...Array(n).keys()];
@@ -3178,6 +3206,7 @@ function renderRoomLobby(app){
       ${ps.map(p => `<div class="player">${avatarHtml(rAv(p.dev),"sm")}<span class="nm">${esc(rName(p.dev))}${p.dev===DEVICE?" (you)":""}</span>${p.dev===ROOM.host?`<span class="tag">👑 host</span>`:""}${p.acct?"":`<span class="tag">guest</span>`}</div>`).join("")}
     </div>
     ${host ? `<div class="card">${settings}</div>
+      ${liz && ROOM.scores && Object.keys(ROOM.scores).length ? `<p class="small-print" style="text-align:center">Scores carry over. <button class="small ghost" id="lizreset">Reset scores</button></p>` : ""}
       <button class="big" id="start" ${ps.length < min ? "disabled" : ""}>${ps.length < min ? `Waiting for ${min - ps.length} more player${min-ps.length>1?"s":""}` : "Start"}</button>`
       : `<p class="small-print" style="text-align:center">Waiting for ${esc(rName(ROOM.host))} to start…</p>`}
     ${roomScores()}${roomFoot()}`;
@@ -3187,6 +3216,7 @@ function renderRoomLobby(app){
   if (liz){ $("#cat").onchange = e => set("cat", e.target.value); $("#liz").onchange = e => set("lizards", e.target.value === "R" ? "R" : +e.target.value); }
   else if (ROOM.game === "dash"){ $("#dcat").onchange = e => set("cat", e.target.value); $("#dtimesel").onchange = e => set("time", +e.target.value); $("#drounds").onchange = e => set("rounds", +e.target.value); }
   else { $("#rare").onchange = e => set("rare", e.target.value); $("#scoring").onchange = e => set("scoring", e.target.value); $("#win").onchange = e => set("win", +e.target.value); }
+  const lzr = $("#lizreset"); if (lzr) lzr.onclick = () => roomRef("scores").remove();
   $("#start").onclick = () => liz ? lizStartOnline() : ROOM.game === "dash" ? dashStartOnline(true) : tsuStartOnline(true);
 }
 function scarePicker(r){
@@ -3278,10 +3308,11 @@ function renderLizOnline(app){
     ${notesHtml(r)}
     ${memeHtml(r.memeB, "🦎")}
     ${roomScores()}
-    ${host ? `<button class="big" id="again" ${r.outcome?"":"disabled"}>Next round</button>` : ""}
+    ${host ? `<button class="big" id="again" ${r.outcome?"":"disabled"}>Next round</button><button class="ghost" id="lizset" ${r.outcome?"":"disabled"}>Change settings (keeps scores)</button>` : ""}
     ${roomFoot()}`;
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => lizOutcomeOnline(b.dataset.o));
   const ag = $("#again"); if (ag) ag.onclick = lizStartOnline;
+  const ls = $("#lizset"); if (ls) ls.onclick = () => roomRef("round").remove();
   bindFoot();
 }
 
