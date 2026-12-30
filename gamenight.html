@@ -786,7 +786,7 @@ function go(view, extra){ Object.assign(S, extra||{}); S.view = view; render(); 
 const listedAccounts = () => Object.values(DATA.accounts).filter(a => !a.hidden || isRememberedHere(a) || S.reveal === a.id);
 const hiddenCount = () => Object.values(DATA.accounts).filter(a => a.hidden && !isRememberedHere(a)).length;
 function findHiddenHtml(){
-  return hiddenCount() ? `<form class="findacct" style="display:flex;gap:8px;margin-top:10px"><input type="text" class="findq" aria-label="Find a hidden account" placeholder="🕶️ Hidden account? Type your username or email" autocapitalize="none" spellcheck="false"><button class="small ghost" type="submit">Find</button></form><p class="minus findmsg" style="display:none"></p>` : "";
+  return hiddenCount() ? `<form class="findacct" style="display:flex;gap:8px;margin-top:10px"><input type="text" class="findq" aria-label="Find a hidden account" placeholder="🕶️ Hidden account? Type your name or email" autocapitalize="none" spellcheck="false"><button class="small ghost" type="submit">Find</button></form><p class="minus findmsg" style="display:none"></p>` : "";
 }
 async function findHidden(q){
   q = String(q || "").trim().toLowerCase(); if (!q) return null;
@@ -1175,7 +1175,7 @@ const lastMethod = id => { const l = lastLogins(); return (id && l.acct && l.acc
 function authMsg(e){
   if (e && e.msg) return e.msg;
   const c = (e && e.code) || "";
-  if (/wrong-password|invalid-login-credentials|invalid-credential|user-not-found/.test(c)) return "Wrong email or password. Try again.";
+  if (/wrong-password|invalid-login-credentials|invalid-credential|user-not-found/.test(c)) return "That password didn't work. Try again.";
   if (/invalid-email|missing-email/.test(c)) return "That doesn't look like an email address.";
   if (/too-many-requests/.test(c)) return "Too many tries. Wait a minute, then try again.";
   if (/operation-not-allowed|configuration-not-found|admin-restricted/.test(c)) return "That kind of login isn't turned on yet. Ask Gavin.";
@@ -1223,11 +1223,35 @@ async function makePasswordLogin(a, pw, email){
   if (other) throw {msg:`That email is already used by ${other.name}.`};
   const salt = Math.random().toString(36).slice(2); a.pwLocal = {salt, hash: await hashPw(pw, salt), email}; return "pw_local";
 }
-// email (or, for accounts set up with a username before email logins, that username) + password -> {key, a}
+// password with no email: a salted hash on the account, logged in with the player name.
+// Forgot it? Gavin resets it in admin, and the next login to that account makes a new one.
+const NO_EMAIL = "no email";
+const hasNamePw = a => !!(a && a.logins && a.logins["pwn_" + a.id]);
+const acctByName = n => Object.values(DATA.accounts).find(x => (x.name || "").toLowerCase() === String(n || "").trim().toLowerCase());
+async function makeNamePassword(a, pw){ const s = randHex(8); a.pwName = {s, h: await hashPw(pw, s)}; return "pwn_" + a.id; }
+// the account a name or email points at (to catch a reset before checking the password)
+async function acctForLogin(who){
+  who = String(who || "").trim().toLowerCase();
+  if (!who.includes("@")) return acctByName(who) || acctByUser(normUser(who)) || null;
+  const k = await findKey(who);
+  return Object.values(DATA.accounts).find(x => x.emailKey === k) || Object.values(DATA.accounts).find(x => knownEmail(x.id) === who) || null;
+}
+// player name (no-email accounts), email, or an old username + password -> {key, a}
 async function checkPassword(who, pw, expectId){
   who = String(who || "").trim().toLowerCase();
+  if (!who.includes("@")){
+    const byName = acctByName(who);
+    if (byName && hasNamePw(byName)){
+      if (expectId && byName.id !== expectId) throw {msg:`That name belongs to ${byName.name}, not this account.`};
+      if (!byName.pwName || await hashPw(pw, byName.pwName.s) !== byName.pwName.h) throw {code:"auth/wrong-password"};
+      return {key:"pwn_" + byName.id, a:byName};
+    }
+  }
   const legacy = !who.includes("@"), legacyAcct = legacy ? acctByUser(normUser(who)) : null;
-  if (legacy && !legacyAcct) throw {msg:"No account has that email."};
+  if (legacy && !legacyAcct){
+    const n = acctByName(who);
+    throw {msg: n ? `${n.name} logs in with an email, Google or Discord. Type the email instead.` : "No account has that name or email."};
+  }
   let a = null, key = null;
   if (fauth){
     const cred = await fauth.signInWithEmailAndPassword(legacy ? pwEmail(legacyAcct) : who, pw);
@@ -1459,7 +1483,7 @@ function bindSocial(app, st, intentFor){
 function renderLogin(app){
   const L = S.login, a = L.id ? DATA.accounts[L.id] : null;
   if (L.id && !a){ go("home"); return; }
-  const methods = a ? methodsOf(a) : ["password", "google", "discord"];
+  const methods = a ? (a.pwReset ? ["reset"].concat(methodsOf(a).filter(m => m !== "password")) : methodsOf(a)) : ["password", "google", "discord"];
   const last = lastMethod(L.id);
   const order = methods.slice().sort((x, y) => (y === last) - (x === last));
   const tag = m => m === last ? ` <span class="tag">Last used</span>` : "";
@@ -1467,22 +1491,27 @@ function renderLogin(app){
   const head = a ? `<span class="row">${avatarHtml(a.avatar,"sm")}<b>${esc(a.name)}</b></span>` : `<h2>Log in</h2>`;
   const remBox = "";
   const block = m => {
+    if (m === "reset") return `<form class="card" id="resetpw"><h3>Make a new password</h3>
+      <p class="small-print">Gavin reset your password. Pick a new one and you're in. Your stuff, tier, Gbux and quick PIN stay the same.</p>
+      <label for="np1">New password</label><input type="password" id="np1" autocomplete="new-password">
+      <label for="np2">Type it again</label><input type="password" id="np2" autocomplete="new-password">
+      <p class="small-print">At least 6 characters. From now on you log in with your name (${esc(a.name)}) and this password.</p>
+      <button class="big" type="submit" ${dis}>${L.busy ? "Saving…" : "Save and log in"}</button></form>`;
     if (m !== "password") return `<div class="card"><div class="spread"><h3>${m === "google" ? "Google" : "Discord"}${tag(m)}</h3></div>${methodBtn(m, dis)}</div>`;
+    if (L.forgot && a && hasNamePw(a)) return `<div class="card"><h3>Forgot your password?</h3>
+      <p class="small-print">Ask Gavin to reset it. The next time you log in, you'll make a new one. Your stuff, tier and PIN stay the same.</p>
+      <button class="ghost small" id="noforgot">Back</button></div>`;
     if (L.forgot) return `<div class="card"><h3>Forgot your password?</h3>
+      <p class="small-print">No email on your account? Ask Gavin to reset your password. The next time you log in, you'll make a new one.</p>
       <p class="small-print">We'll email you a link to make a new one. Your account, PIN and stuff stay the same.</p>
       <label for="fe">Email</label><input type="email" id="fe" autocomplete="email" autocapitalize="none" value="${esc(L.user || knownEmail(L.id))}">
       ${L.sent ? `<p class="plus">Sent! Check your inbox (and spam) for the link, then come back and log in.</p>` : ""}
       <button class="big" id="sendreset" ${dis}>Send reset email</button>
-      <details><summary class="small-print">Can't get into your email?</summary>
-        <p class="small-print">Ask Gavin for a reset code, then type it here. You'll make a new login right after.</p>
-        ${a ? "" : `<label for="ru">Your player name</label><input type="text" id="ru" autocomplete="off" value="">`}
-        <label for="rc">Reset code</label><input type="text" id="rc" maxlength="8" autocomplete="off" style="text-transform:uppercase">
-        <button class="small" id="reset" ${dis}>Use code</button>
-      </details>
+      <p class="small-print">Can't get into your email? Ask Gavin to reset your password instead.</p>
       <button class="ghost small" id="noforgot">Back</button></div>`;
-    return `<form class="card" id="pwform"><div class="spread"><h3>Email &amp; password${tag(m)}</h3></div>
-      <label for="lu">Email</label>
-      <input type="text" inputmode="email" id="lu" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" value="${esc(L.user !== undefined ? L.user : knownEmail(L.id) || (a && a.username) || "")}">
+    return `<form class="card" id="pwform"><div class="spread"><h3>Password${tag(m)}</h3></div>
+      <label for="lu">Player name or email</label>
+      <input type="text" id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your name or you@example.com" value="${esc(L.user !== undefined ? L.user : knownEmail(L.id) || (a && hasNamePw(a) ? a.name : a && a.username) || "")}">
       <label for="lp">Password</label>
       <input type="password" id="lp" autocomplete="current-password">
       <button class="big" type="submit" ${dis}>${L.busy ? "Checking…" : "Log in"}</button>
@@ -1506,7 +1535,9 @@ function renderLogin(app){
       ev.preventDefault();
       const who = $("#lu").value.trim(), pw = $("#lp").value;
       L.user = who; L.err = "";
-      if (!who){ L.err = "Type your email."; render(); return; }
+      if (!who){ L.err = "Type your player name or email."; render(); return; }
+      const target = L.id ? null : await acctForLogin(who);
+      if (target && target.pwReset){ go("login", {login:{id:target.id, then:L.then, confirm:L.confirm || null, err:""}}); return; }
       if (!pw){ L.err = "Type your password."; render(); return; }
       L.busy = true; render();
       try {
@@ -1527,20 +1558,30 @@ function renderLogin(app){
     try { await sendResetEmail(email); L.sent = true; } catch(e){ L.err = authMsg(e); }
     L.busy = false; render();
   };
-  const rs = $("#reset");
-  if (rs) rs.onclick = () => {
-    const typed = String(($("#ru") && $("#ru").value) || "").trim().toLowerCase();
-    const acct = a || Object.values(DATA.accounts).find(x => (x.name || "").toLowerCase() === typed);
-    const code = String($("#rc").value).toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!acct){ L.err = "No player has that name."; render(); return; }
-    if (!acct.resetCode || acct.resetCode !== code || (acct.resetExp || 0) < Date.now()){ L.err = "That code didn't work. Codes only last a day, so ask Gavin for a new one."; render(); return; }
-    if (acct.frozen){ L.err = `${acct.name} is frozen right now. Talk to Gavin.`; render(); return; }
-    // drop the old password (Google/Discord stay linked) and bump the number so a fresh password login can be made
-    Object.keys(acct.logins || {}).forEach(k => { if (methodOf(k) === "password") delete acct.logins[k]; });
-    acct.pwv = (acct.pwv || 1) + 1; acct.resetCode = null; acct.resetExp = null; acct.pwLocal = null;
-    saveAccount(acct);
-    go("setup", {setup:{id:acct.id, reset:true, then:L.then || {view:"profile"}, err:""}});
-  };
+  // Gavin reset the password in admin: whoever logs in next makes a new one (it's a family site, so that's the trade-off)
+  const rf = $("#resetpw");
+  if (rf){
+    setTimeout(() => { const el = $("#np1"); if (el) el.focus(); }, 0);
+    rf.onsubmit = async ev => {
+      ev.preventDefault();
+      const p1 = $("#np1").value, p2 = $("#np2").value;
+      L.err = "";
+      if (a.frozen) L.err = `${a.name} is frozen right now. Talk to Gavin.`;
+      else if (p1.length < 6) L.err = "Use at least 6 characters for your password.";
+      else if (p1 !== p2) L.err = "The two passwords don't match.";
+      if (L.err){ render(); return; }
+      L.busy = true; render();
+      // the old password logins go (Google/Discord stay linked); the number goes up so an email login can be made fresh later
+      Object.keys(a.logins || {}).forEach(k => { if (methodOf(k) === "password") delete a.logins[k]; });
+      a.pwv = (a.pwv || 1) + 1; a.pwLocal = null; a.emailKey = null; a.pwReset = null; a.resetCode = null; a.resetExp = null;
+      linkLogin(a, await makeNamePassword(a, p1), NO_EMAIL);
+      rememberMethod(a.id, "password");
+      L.busy = false;
+      S.toasts = [`New password saved. Log in with your name (${a.name}) and this password from now on.`];
+      if (L.confirm){ setFull(a.id, Date.now()); if (!S.verified.includes(a.id)) S.verified.push(a.id); saveAccount(a); doSensitive(a, L.confirm); return; }
+      await postLogin(a, L.then || {view:"profile"}, L.remember !== false);
+    };
+  }
 }
 
 /* --- set up a login: brand new account, an old color-key account, adding one from the profile, or after a reset --- */
@@ -1560,17 +1601,17 @@ function renderSetup(app){
     <div class="spread"><span class="row">${avatarHtml(avatar,"sm")}<b>${esc(name)}</b></span><button class="ghost small" id="back">Cancel</button></div>
     <div><h2>${title}</h2><p class="small-print">${why}</p></div>
     ${T.err ? `<div class="toast">${esc(T.err)}</div>` : ""}
-    ${has.includes("password") ? "" : `<form class="card" id="newpw"><h3>Email &amp; password</h3>
-      <label for="se">Email</label>
-      <input type="email" id="se" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" value="${esc(T.email || "")}">
-      <p class="small-print">Only for logging in and resetting your password. Other players never see it.</p>
+    ${has.includes("password") ? "" : `<form class="card" id="newpw"><h3>Password</h3>
+      <label for="se">Email <span class="small-print">(optional)</span></label>
+      <input type="email" id="se" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Leave empty to skip" value="${esc(T.email || "")}">
+      <p class="small-print">With an email you can reset your password yourself. Without one, you log in with your name (${esc(name)}) and Gavin resets it if you forget. Other players never see your email.</p>
       <label for="sp">Password</label><input type="password" id="sp" autocomplete="new-password">
       <label for="sp2">Type it again</label><input type="password" id="sp2" autocomplete="new-password">
       <p class="small-print">At least 6 characters. Don't reuse a password from another website.</p>
       <button class="big" type="submit" ${dis}>${T.busy ? "Saving…" : "Use this"}</button></form>`}
     ${["google","discord"].filter(m => !has.includes(m)).length ? `<div class="card"><h3>${has.includes("password") ? "Link an account" : "Or use an account you already have"}</h3>
       ${["google","discord"].filter(m => !has.includes(m)).map(m => methodBtn(m, dis)).join("")}</div>` : ""}
-    ${has.length ? `<p class="small-print">Already linked: ${has.map(m => m === "password" ? "email " + esc(loginLabel(a, "password")) : m === "google" ? "Google" : "Discord").join(", ")}</p>` : ""}`;
+    ${has.length ? `<p class="small-print">Already linked: ${has.map(m => m === "password" ? (hasNamePw(a) ? "a password (no email)" : "email " + esc(loginLabel(a, "password"))) : m === "google" ? "Google" : "Discord").join(", ")}</p>` : ""}`;
   $("#back").onclick = () => {
     if (T.add) go("profile", {profile:{id:a.id, tab:"settings"}});
     else if (T.create) go("create", {create:Object.assign(T.create, {step:"avatar"})});
@@ -1583,18 +1624,20 @@ function renderSetup(app){
     ev.preventDefault();
     const email = $("#se").value.trim().toLowerCase(), p1 = $("#sp").value, p2 = $("#sp2").value;
     T.email = email; T.err = "";
-    if (!emailOk(email)) T.err = "Type a real email address. You'll need it if you forget your password.";
+    if (email && !emailOk(email)) T.err = "That email doesn't look right. Fix it, or leave it empty to skip.";
     else if (p1.length < 6) T.err = "Use at least 6 characters for your password.";
     else if (p1 !== p2) T.err = "The two passwords don't match.";
     if (T.err){ render(); return; }
     T.busy = true; render();
     try {
       const acct = a || newAccount(T.create.name, T.create.face, T.create.bg, {}, null);
-      const key = await makePasswordLogin(acct, p1, email);
-      linkLogin(acct, key, maskEmail(email));
-      rememberEmail(acct.id, email); acct.emailKey = await findKey(email);
+      if (email){
+        const key = await makePasswordLogin(acct, p1, email);
+        linkLogin(acct, key, maskEmail(email));
+        rememberEmail(acct.id, email); acct.emailKey = await findKey(email);
+      } else linkLogin(acct, await makeNamePassword(acct, p1), NO_EMAIL);
       rememberMethod(acct.id, "password");
-      if (!T.create) S.toasts = [T.reset ? "New login saved." : T.add ? "Email and password added." : "You're all set! Log in with your email and password from now on."];
+      if (!T.create) S.toasts = [T.reset ? "New login saved." : T.add ? (email ? "Email and password added." : "Password added. Log in with your name and it.") : email ? "You're all set! Log in with your email and password from now on." : "You're all set! Log in with your name and password from now on."];
       await postLogin(acct, T.then || {view:"profile"}, !T.add && T.remember !== false, T.create);
     } catch(e){ T.err = authMsg(e); T.busy = false; render(); }
   };
@@ -1602,7 +1645,8 @@ function renderSetup(app){
 
 async function changePassword(a, who, cur, next){
   if (next.length < 6) throw {code:"auth/weak-password"};
-  await checkPassword(who, cur, a.id);
+  const r = await checkPassword(who, cur, a.id);
+  if (r.key.startsWith("pwn_")){ await makeNamePassword(a, next); saveAccount(a); return; }
   if (fauth){ await fauth.currentUser.updatePassword(next); return; }
   const salt = Math.random().toString(36).slice(2); a.pwLocal = Object.assign({}, a.pwLocal, {salt, hash: await hashPw(next, salt)}); saveAccount(a);
 }
@@ -1636,9 +1680,9 @@ function renderProfile(app){
       </div>
       
       <div class="card"><h3>Login</h3>
-        <div class="log">${methodsOf(a).map(m => `<div><span>${m === "password" ? (loginLabel(a, m).includes("@") ? "🔑 Email" : "🔑 Username") : m === "google" ? "Google" : "Discord"}</span><b>${esc(loginLabel(a, m))}</b></div>`).join("")}</div>
+        <div class="log">${methodsOf(a).map(m => `<div><span>${m === "password" ? (loginLabel(a, m) === NO_EMAIL ? "🔑 Password" : loginLabel(a, m).includes("@") ? "🔑 Email" : "🔑 Username") : m === "google" ? "Google" : "Discord"}</span><b>${esc(loginLabel(a, m))}</b></div>`).join("")}</div>
         ${p.pw ? `<form id="pwchange" style="display:flex;flex-direction:column;gap:8px">
-          <label for="pc0">Email</label><input type="text" inputmode="email" id="pc0" autocomplete="email" value="${esc(knownEmail(a.id) || a.username || "")}">
+          <label for="pc0">Player name or email</label><input type="text" id="pc0" autocomplete="username" autocapitalize="none" value="${esc(knownEmail(a.id) || (hasNamePw(a) ? a.name : a.username) || "")}">
           <label for="pc1">Current password</label><input type="password" id="pc1" autocomplete="current-password">
           <label for="pc2">New password</label><input type="password" id="pc2" autocomplete="new-password">
           ${p.pwErr ? `<p class="minus">${esc(p.pwErr)}</p>` : ""}
@@ -1690,7 +1734,7 @@ function renderProfile(app){
     ${body}`;
   $("#toshop").onclick = () => go("shop", {shop:{id:a.id, sel:null}});
   $("#topass").onclick = () => go("pass", {pass:{id:a.id}});
-  const hm = $("#hideme"); if (hm) hm.onchange = () => { a.hidden = hm.checked || null; saveAccount(a); S.toasts = [a.hidden ? "Your account is hidden. Type your username or email to find it." : "Your account shows in the lists again."]; render(); };
+  const hm = $("#hideme"); if (hm) hm.onchange = () => { a.hidden = hm.checked || null; saveAccount(a); S.toasts = [a.hidden ? "Your account is hidden. Type your name or email to find it." : "Your account shows in the lists again."]; render(); };
   const gc = $("#claimgift"); if (gc) gc.onclick = () => { const g = curGift(); if (!g || (a.gotGifts || {})[g.id]) return;
     a.gotGifts = Object.assign({}, a.gotGifts, {[g.id]: Date.now()}); a.gbucks += +g.gbux || 0; a.packs = (a.packs || 0) + (+g.packs || 0);
     Object.entries(g.powers || {}).forEach(([k, n]) => { if (POWERS[k]) a.power[k] = (a.power[k] || 0) + (+n || 0); });

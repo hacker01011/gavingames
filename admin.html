@@ -1154,7 +1154,7 @@ const todayKey = () => { const d = new Date(); return d.getFullYear()+"-"+String
 const pushInbox = (a, text) => { a.inbox = (a.inbox || []).concat({text, at: Date.now()}).slice(-8); };
 const tierOf = a => { const sid = (ggnSettings.season && ggnSettings.season.id) || 1, per = (CAT && CAT.seasonXpPer) || 100, max = (CAT && CAT.seasonTiers) || 30;
   return a.season && a.season.id === sid ? Math.min(max, Math.floor((a.season.xp || 0) / per)) : 0; };
-const loginWords = a => a.logins ? Object.entries(a.logins).map(([k, v]) => (k.startsWith("google_") ? "Google " : k.startsWith("discord_") ? "Discord " : String(v).includes("@") && !String(v).startsWith("@") ? "Email " : "Username ") + v) : [];
+const loginWords = a => a.logins ? Object.entries(a.logins).map(([k, v]) => k.startsWith("pwn_") ? "Password (no email)" : (k.startsWith("google_") ? "Google " : k.startsWith("discord_") ? "Discord " : String(v).includes("@") && !String(v).startsWith("@") ? "Email " : "Username ") + v) : [];
 const initials = n => String(n || "?").trim().slice(0, 1).toUpperCase();
 const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const avaHtml = (a, lg) => `<div class="ava${lg ? " lg" : ""}" style="background:linear-gradient(135deg,hsl(${hue(a.id)} 70% 55%),hsl(${(hue(a.id)+50)%360} 70% 45%))">${esc(initials(a.name))}</div>`;
@@ -1199,7 +1199,7 @@ function drawPlayerDetail(force){
     <div style="display:flex;gap:14px;align-items:center">${avaHtml(a, true)}
       <div style="flex:1;min-width:0"><div style="font-size:19px;font-weight:700">${esc(a.name)}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(a.id)}${a.created ? " · joined " + esc(a.created) : ""}${a.lastBonus ? " · last played " + esc(a.lastBonus) : ""}</div>
-        <div class="chips" style="margin-top:6px">${a.frozen ? `<span class="pill bad">🧊 Frozen</span>` : ""}${a.hidden ? `<span class="pill">🕶️ Hidden</span>` : ""}${a.pinLock ? `<span class="pill warn">🔒 PIN locked</span>` : ""}${loginWords(a).map(l => `<span class="pill">${esc(l)}</span>`).join("") || `<span class="pill warn">No login yet</span>`}</div></div></div>
+        <div class="chips" style="margin-top:6px">${a.frozen ? `<span class="pill bad">🧊 Frozen</span>` : ""}${a.hidden ? `<span class="pill">🕶️ Hidden</span>` : ""}${a.pinLock ? `<span class="pill warn">🔒 PIN locked</span>` : ""}${a.pwReset ? `<span class="pill warn">🔑 Reset waiting</span>` : ""}${loginWords(a).map(l => `<span class="pill">${esc(l)}</span>`).join("") || `<span class="pill warn">No login yet</span>`}</div></div></div>
     <div class="tiles" style="margin:16px 0 0;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
       <div class="tile"><div class="k">Gbucks</div><div class="v">${(a.gbucks||0).toLocaleString()}</div></div>
       <div class="tile"><div class="k">Tier</div><div class="v">${tierOf(a)}</div>${a.season && a.season.prem ? `<div class="s">⭐ Premium</div>` : ""}</div>
@@ -1233,10 +1233,10 @@ function drawPlayerDetail(force){
     <div class="card"><h2>🛡️ Account</h2>
       <div class="btn-row" style="margin-top:0">
         <button class="btn ${a.frozen ? "" : "btn-danger"}" onclick="setFrozen('${esc(a.id)}', ${!a.frozen})">${a.frozen ? "Unfreeze" : "🧊 Freeze"}</button>
-        <button class="btn" onclick="makeResetCode('${esc(a.id)}')">🔑 Reset code</button>
+        ${a.pwReset ? `<button class="btn" onclick="plResetPw(false)">Cancel reset</button>` : `<button class="btn" onclick="plResetPw(true)">🔑 Reset password</button>`}
         ${a.pinLock ? `<button class="btn" onclick="plUnlockPin()">🔓 Unlock PIN</button>` : ""}
       </div>
-      ${a.resetCode && (a.resetExp||0) > Date.now() ? `<p class="token-note">Reset code <b style="letter-spacing:2px;color:var(--text);font-size:15px">${esc(a.resetCode)}</b> works until ${when(a.resetExp)}. They type it on "Forgot password?".</p>` : `<p class="token-note">Freeze stops them logging in, playing for points, shopping and trading. A reset code lets someone who forgot their password make a new one.</p>`}
+      ${a.pwReset ? `<p class="token-note"><b style="color:var(--text)">Password reset is waiting.</b> The next person to log in to ${esc(a.name)} picks a new password, so tell them to do it now. Google and Discord logins stay linked.</p>` : `<p class="token-note">Freeze stops them logging in, playing for points, shopping and trading. Reset password lets someone who forgot it make a new one: the next login to this account picks it.</p>`}
     </div>
   </div>
   <div class="card" style="margin-top:16px"><h2>🤝 Recent trades</h2>${trades.length ? trades.map(([tid, t]) => tradeRow(tid, t)).join("") : `<div class="empty">No trades.</div>`}</div>`;
@@ -1369,11 +1369,11 @@ function drawDash(){
   document.getElementById('dash-pows').innerHTML = rankRows(powKeys().map(k => [esc(powName(k)), sum(a => (a.power || {})[k])]).sort((a, b) => b[1] - a[1]));
 }
 function openPlayerFromDash(id){ switchTab('players', document.querySelector('[data-t=players]')); openPlayer(id); }
-// a one-day code a player types on Game Night's "Forgot password?" screen to make a new password
-async function makeResetCode(id){
-  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let code = "";
-  const r = new Uint32Array(6); crypto.getRandomValues(r); r.forEach(n => code += abc[n % abc.length]);
-  try { await gref(`accounts/${id}`).update({resetCode: code, resetExp: Date.now() + 24*3600*1000}); } catch(e){ alert(e.message); }
+// reset password: the next login to this account (on Game Night) makes a new password with no email
+async function plResetPw(on){
+  const a = ggnAccounts[plSel]; if (!a) return;
+  if (on && !confirm(`Reset ${a.name}'s password? Their old password${Object.keys(a.logins || {}).some(k => k.startsWith("pw")) ? " (and email login)" : ""} stops working once they make a new one, and the next person to log in to ${a.name} picks it.`)) return;
+  try { await gref(`accounts/${plSel}`).update({pwReset: on ? true : null, resetCode: null, resetExp: null}); plMsg(on ? `Reset ready. ${a.name} makes a new password next time they log in.` : "Reset cancelled."); } catch(e){ plMsg(e.message, 'error'); }
 }
 async function setFrozen(id, on){
   try { await gref(`accounts/${id}/frozen`).set(on ? true : null); } catch(e){ alert(e.message); }
