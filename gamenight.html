@@ -1183,7 +1183,7 @@ function authMsg(e){
   if (/popup-closed|cancelled-popup/.test(c)) return "The login window was closed.";
   if (/popup-blocked/.test(c)) return "Your browser blocked the login window. Allow popups for this site and try again.";
   if (/network/.test(c)) return "No internet connection. Try again.";
-  if (/weak-password/.test(c)) return "Use at least 6 characters for your password.";
+  if (/weak-password/.test(c)) return "Passwords with an email need at least 6 characters.";
   if (/email-already-in-use/.test(c)) return "That email already has a login. Log in with it, or use Forgot password.";
   if (c === "offline") return "Google and Discord need the internet. Use your email and password.";
   if (c === "offline-reset") return "Reset emails need the internet. Ask Gavin for a reset code instead.";
@@ -1420,7 +1420,7 @@ function renderPinSet(app){
   app.innerHTML = `
     <div class="card center">${avatarHtml(a.avatar,"md")}
       <h2>${again ? "Type it again" : P.change ? "Pick a new quick PIN" : "Pick a quick PIN"}</h2>
-      <p class="small-print">${again ? "Just to make sure." : "4 digits. On devices that remember you, this is all you type to log in. Pick something your friends won't guess."}</p>
+      <p class="small-print">${again ? "Just to make sure." : "4 digits. On devices that remember you, this is all you type to log in. Pick one you'll remember."}</p>
       ${pinInput("np", again ? "Confirm PIN" : "New PIN")}
       ${P.err ? `<p class="minus">${esc(P.err)}</p>` : ""}
       ${P.change ? `<button class="ghost small" id="cancel">Cancel</button>` : ""}
@@ -1428,7 +1428,6 @@ function renderPinSet(app){
   const c = $("#cancel"); if (c) c.onclick = () => go("profile", {profile:{id:a.id, tab:"settings"}});
   bindPin("np", async v => {
     if (!again){
-      if (/^(\d)\1{3}$/.test(v) || "0123456789".includes(v) || "9876543210".includes(v)){ P.err = "That one's too easy to guess. Try another."; render(); return; }
       P.first = v; P.err = ""; render(); return;
     }
     if (v !== P.first){ P.first = null; P.err = "Those didn't match. Start over."; render(); return; }
@@ -1495,7 +1494,7 @@ function renderLogin(app){
       <p class="small-print">Gavin reset your password. Pick a new one and you're in. Your stuff, tier, Gbux and quick PIN stay the same.</p>
       <label for="np1">New password</label><input type="password" id="np1" autocomplete="new-password">
       <label for="np2">Type it again</label><input type="password" id="np2" autocomplete="new-password">
-      <p class="small-print">At least 6 characters. From now on you log in with your name (${esc(a.name)}) and this password.</p>
+      <p class="small-print">At least 4 characters. From now on you log in with your name (${esc(a.name)}) and this password.</p>
       <button class="big" type="submit" ${dis}>${L.busy ? "Saving…" : "Save and log in"}</button></form>`;
     if (m !== "password") return `<div class="card"><div class="spread"><h3>${m === "google" ? "Google" : "Discord"}${tag(m)}</h3></div>${methodBtn(m, dis)}</div>`;
     if (L.forgot && a && hasNamePw(a)) return `<div class="card"><h3>Forgot your password?</h3>
@@ -1567,7 +1566,7 @@ function renderLogin(app){
       const p1 = $("#np1").value, p2 = $("#np2").value;
       L.err = "";
       if (a.frozen) L.err = `${a.name} is frozen right now. Talk to Gavin.`;
-      else if (p1.length < 6) L.err = "Use at least 6 characters for your password.";
+      else if (p1.length < 4) L.err = "Use at least 4 characters for your password.";
       else if (p1 !== p2) L.err = "The two passwords don't match.";
       if (L.err){ render(); return; }
       L.busy = true; render();
@@ -1607,7 +1606,7 @@ function renderSetup(app){
       <p class="small-print">With an email you can reset your password yourself. Without one, you log in with your name (${esc(name)}) and Gavin resets it if you forget. Other players never see your email.</p>
       <label for="sp">Password</label><input type="password" id="sp" autocomplete="new-password">
       <label for="sp2">Type it again</label><input type="password" id="sp2" autocomplete="new-password">
-      <p class="small-print">At least 6 characters. Don't reuse a password from another website.</p>
+      <p class="small-print">At least 4 characters (6 if you added an email). Don't reuse a password from another website.</p>
       <button class="big" type="submit" ${dis}>${T.busy ? "Saving…" : "Use this"}</button></form>`}
     ${["google","discord"].filter(m => !has.includes(m)).length ? `<div class="card"><h3>${has.includes("password") ? "Link an account" : "Or use an account you already have"}</h3>
       ${["google","discord"].filter(m => !has.includes(m)).map(m => methodBtn(m, dis)).join("")}</div>` : ""}
@@ -1625,7 +1624,7 @@ function renderSetup(app){
     const email = $("#se").value.trim().toLowerCase(), p1 = $("#sp").value, p2 = $("#sp2").value;
     T.email = email; T.err = "";
     if (email && !emailOk(email)) T.err = "That email doesn't look right. Fix it, or leave it empty to skip.";
-    else if (p1.length < 6) T.err = "Use at least 6 characters for your password.";
+    else if (p1.length < (email ? 6 : 4)) T.err = email ? "With an email, your password needs at least 6 characters." : "Use at least 4 characters for your password.";
     else if (p1 !== p2) T.err = "The two passwords don't match.";
     if (T.err){ render(); return; }
     T.busy = true; render();
@@ -1644,9 +1643,10 @@ function renderSetup(app){
 }
 
 async function changePassword(a, who, cur, next){
-  if (next.length < 6) throw {code:"auth/weak-password"};
+  if (next.length < 4) throw {msg:"Use at least 4 characters for your password."};
   const r = await checkPassword(who, cur, a.id);
   if (r.key.startsWith("pwn_")){ await makeNamePassword(a, next); saveAccount(a); return; }
+  if (next.length < 6) throw {code:"auth/weak-password"};
   if (fauth){ await fauth.currentUser.updatePassword(next); return; }
   const salt = Math.random().toString(36).slice(2); a.pwLocal = Object.assign({}, a.pwLocal, {salt, hash: await hashPw(next, salt)}); saveAccount(a);
 }
